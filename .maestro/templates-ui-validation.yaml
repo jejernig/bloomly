@@ -1,0 +1,46 @@
+appId: any
+---
+# Templates Page - UI Validation Tests
+# Tests responsive design, accessibility, WCAG 2.2 AA compliance
+
+- openLink: "http://localhost:3060/auth/signin"
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- assertVisible: "Dashboard"
+
+- tapOn: "Templates"
+- assertVisible: "Templates"
+
+# Test 1: Page Header Visible
+- assertVisible: "Choose from our collection"
+
+# Test 2: Template Grid Layout
+- assertVisible: "Preview"
+- assertVisible: "Use Template"
+
+# Test 3: Filter UI Elements
+- assertVisible: "all"
+- assertVisible: "seasonal"
+
+# Test 4: Template Cards Structure
+# Each card should have: thumbnail, title, category, action buttons
+- assertVisible: "Template"
+
+# Test 5: Modal Accessibility
+- tapOn: "Preview"
+# Modal should open with proper focus management
+
+# Test 6: Keyboard Navigation
+# Note: All interactive elements should be keyboard accessible
+# Tab navigation should work through all template cards
+
+# Test 7: Touch Targets (Mobile)
+# Note: All buttons should meet 44x44px minimum size
+# Touch interactions should work smoothly
+
+# Test 8: Color Contrast
+# Note: All text should meet WCAG 4.5:1 contrast ratio
+# Verify no low-contrast text

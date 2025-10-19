@@ -1,0 +1,983 @@
+openapi: 3.0.3
+info:
+  title: Test Runs API
+  description: API for managing and querying test execution data
+  version: 1.0.0
+  contact:
+    name: Bloomly Engineering
+    email: engineering@bloomly.io
+
+servers:
+  - url: http://localhost:3060/api
+    description: Development server
+  - url: https://bloomly.io/api
+    description: Production server
+
+paths:
+  /test-runs:
+    get:
+      summary: List test runs
+      description: Retrieve a paginated list of test runs with optional filtering
+      operationId: listTestRuns
+      tags:
+        - Test Runs
+      parameters:
+        - name: page
+          in: query
+          description: Page number (1-indexed)
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          description: Number of results per page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: status
+          in: query
+          description: Filter by test run status
+          schema:
+            type: string
+            enum: [running, passed, failed, cancelled]
+        - name: branch
+          in: query
+          description: Filter by git branch name
+          schema:
+            type: string
+        - name: test_type
+          in: query
+          description: Filter by test type
+          schema:
+            type: string
+            enum: [unit, e2e, integration, full_suite]
+        - name: date_from
+          in: query
+          description: Filter runs started after this date (ISO 8601)
+          schema:
+            type: string
+            format: date-time
+        - name: date_to
+          in: query
+          description: Filter runs started before this date (ISO 8601)
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestRunListResponse'
+        '400':
+          description: Invalid query parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+    post:
+      summary: Create test run
+      description: Create a new test run record (typically called by CI/CD)
+      operationId: createTestRun
+      tags:
+        - Test Runs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTestRunRequest'
+      responses:
+        '201':
+          description: Test run created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestRun'
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (requires service_role)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - serviceRoleAuth: []
+
+  /test-runs/{id}:
+    get:
+      summary: Get test run details
+      description: Retrieve detailed information about a specific test run including results and metrics
+      operationId: getTestRun
+      tags:
+        - Test Runs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Test run UUID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestRunDetailResponse'
+        '404':
+          description: Test run not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+    patch:
+      summary: Update test run
+      description: Update test run status and completion data
+      operationId: updateTestRun
+      tags:
+        - Test Runs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Test run UUID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTestRunRequest'
+      responses:
+        '200':
+          description: Test run updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestRun'
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Test run not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (requires service_role)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - serviceRoleAuth: []
+
+  /test-runs/{id}/results:
+    get:
+      summary: Get test results
+      description: Retrieve all test results for a specific test run
+      operationId: getTestResults
+      tags:
+        - Test Results
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Test run UUID
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          description: Filter by result status
+          schema:
+            type: string
+            enum: [passed, failed, skipped, flaky]
+        - name: category
+          in: query
+          description: Filter by test category tag
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TestResult'
+        '404':
+          description: Test run not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+    post:
+      summary: Create test result
+      description: Add a test result to a test run (typically called by test runner)
+      operationId: createTestResult
+      tags:
+        - Test Results
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Test run UUID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTestResultRequest'
+      responses:
+        '201':
+          description: Test result created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestResult'
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Test run not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (requires service_role)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - serviceRoleAuth: []
+
+  /test-runs/{id}/performance:
+    get:
+      summary: Get performance metrics
+      description: Retrieve performance metrics for a test run
+      operationId: getPerformanceMetrics
+      tags:
+        - Performance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Test run UUID
+          schema:
+            type: string
+            format: uuid
+        - name: metric_type
+          in: query
+          description: Filter by metric type
+          schema:
+            type: string
+            enum: [lcp, fid, cls, ttfb, inp, page_load, canvas_load, api_response]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerformanceMetricsResponse'
+        '404':
+          description: Test run not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /test-runs/{id}/accessibility:
+    get:
+      summary: Get accessibility violations
+      description: Retrieve accessibility violations discovered during test run
+      operationId: getAccessibilityViolations
+      tags:
+        - Accessibility
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Test run UUID
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          description: Filter by violation status
+          schema:
+            type: string
+            enum: [open, fixed, wont_fix, false_positive]
+        - name: severity
+          in: query
+          description: Filter by severity
+          schema:
+            type: string
+            enum: [critical, serious, moderate, minor]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessibilityViolationsResponse'
+        '404':
+          description: Test run not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+  /test-runs/{id}/security:
+    get:
+      summary: Get security findings
+      description: Retrieve security findings discovered during test run
+      operationId: getSecurityFindings
+      tags:
+        - Security
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Test run UUID
+          schema:
+            type: string
+            format: uuid
+        - name: severity
+          in: query
+          description: Filter by severity
+          schema:
+            type: string
+            enum: [critical, high, medium, low, info]
+        - name: status
+          in: query
+          description: Filter by finding status
+          schema:
+            type: string
+            enum: [open, in_progress, fixed, accepted_risk, false_positive]
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityFindingsResponse'
+        '404':
+          description: Test run not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security:
+        - bearerAuth: []
+
+components:
+  schemas:
+    TestRun:
+      type: object
+      required:
+        - id
+        - run_id
+        - branch
+        - commit_sha
+        - environment
+        - test_type
+        - started_at
+        - status
+        - total_tests
+        - passed_tests
+        - failed_tests
+        - skipped_tests
+      properties:
+        id:
+          type: string
+          format: uuid
+        run_id:
+          type: string
+          description: Unique identifier for CI/CD correlation
+        branch:
+          type: string
+        commit_sha:
+          type: string
+          pattern: '^[a-f0-9]{40}$'
+        environment:
+          type: string
+          enum: [development, staging, production]
+        test_type:
+          type: string
+          enum: [unit, e2e, integration, full_suite]
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [running, passed, failed, cancelled]
+        total_tests:
+          type: integer
+          minimum: 0
+        passed_tests:
+          type: integer
+          minimum: 0
+        failed_tests:
+          type: integer
+          minimum: 0
+        skipped_tests:
+          type: integer
+          minimum: 0
+        duration_ms:
+          type: integer
+          nullable: true
+        triggered_by:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+        created_at:
+          type: string
+          format: date-time
+
+    CreateTestRunRequest:
+      type: object
+      required:
+        - run_id
+        - branch
+        - commit_sha
+        - environment
+        - test_type
+      properties:
+        run_id:
+          type: string
+        branch:
+          type: string
+        commit_sha:
+          type: string
+          pattern: '^[a-f0-9]{40}$'
+        environment:
+          type: string
+          enum: [development, staging, production]
+        test_type:
+          type: string
+          enum: [unit, e2e, integration, full_suite]
+        triggered_by:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+
+    UpdateTestRunRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [running, passed, failed, cancelled]
+        completed_at:
+          type: string
+          format: date-time
+        total_tests:
+          type: integer
+          minimum: 0
+        passed_tests:
+          type: integer
+          minimum: 0
+        failed_tests:
+          type: integer
+          minimum: 0
+        skipped_tests:
+          type: integer
+          minimum: 0
+        duration_ms:
+          type: integer
+
+    TestResult:
+      type: object
+      required:
+        - id
+        - test_run_id
+        - test_file
+        - test_name
+        - status
+        - duration_ms
+      properties:
+        id:
+          type: string
+          format: uuid
+        test_run_id:
+          type: string
+          format: uuid
+        test_file:
+          type: string
+        test_name:
+          type: string
+        test_category:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [passed, failed, skipped, flaky]
+        duration_ms:
+          type: integer
+          minimum: 1
+        error_message:
+          type: string
+          nullable: true
+        error_stack:
+          type: string
+          nullable: true
+        retry_count:
+          type: integer
+          minimum: 0
+          maximum: 3
+        screenshots:
+          type: array
+          items:
+            type: string
+        traces:
+          type: array
+          items:
+            type: string
+        browser:
+          type: string
+          nullable: true
+        viewport:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+
+    CreateTestResultRequest:
+      type: object
+      required:
+        - test_file
+        - test_name
+        - status
+        - duration_ms
+      properties:
+        test_file:
+          type: string
+        test_name:
+          type: string
+        test_category:
+          type: string
+        status:
+          type: string
+          enum: [passed, failed, skipped, flaky]
+        duration_ms:
+          type: integer
+          minimum: 1
+        error_message:
+          type: string
+        error_stack:
+          type: string
+        retry_count:
+          type: integer
+          minimum: 0
+          maximum: 3
+        screenshots:
+          type: array
+          items:
+            type: string
+        traces:
+          type: array
+          items:
+            type: string
+        browser:
+          type: string
+        viewport:
+          type: string
+
+    PerformanceMetric:
+      type: object
+      required:
+        - id
+        - test_result_id
+        - page_url
+        - metric_type
+        - value
+        - unit
+        - passed
+        - device_type
+        - recorded_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        test_result_id:
+          type: string
+          format: uuid
+        page_url:
+          type: string
+        metric_type:
+          type: string
+          enum: [lcp, fid, cls, ttfb, inp, page_load, canvas_load, api_response]
+        value:
+          type: number
+          format: float
+          minimum: 0
+        unit:
+          type: string
+        threshold:
+          type: number
+          format: float
+          nullable: true
+        passed:
+          type: boolean
+        device_type:
+          type: string
+          enum: [desktop, mobile, tablet]
+        connection_type:
+          type: string
+          enum: [fast_3g, slow_3g, 4g, wifi]
+          nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+
+    AccessibilityViolation:
+      type: object
+      required:
+        - id
+        - test_result_id
+        - page_url
+        - violation_type
+        - wcag_criterion
+        - wcag_level
+        - severity
+        - description
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        test_result_id:
+          type: string
+          format: uuid
+        page_url:
+          type: string
+        violation_type:
+          type: string
+        wcag_criterion:
+          type: string
+        wcag_level:
+          type: string
+          enum: [A, AA, AAA]
+        severity:
+          type: string
+          enum: [critical, serious, moderate, minor]
+        element_selector:
+          type: string
+          nullable: true
+        description:
+          type: string
+        help_url:
+          type: string
+          nullable: true
+        screenshot_url:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [open, fixed, wont_fix, false_positive]
+        created_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    SecurityFinding:
+      type: object
+      required:
+        - id
+        - test_result_id
+        - finding_type
+        - owasp_category
+        - severity
+        - page_url
+        - description
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        test_result_id:
+          type: string
+          format: uuid
+        finding_type:
+          type: string
+        owasp_category:
+          type: string
+        severity:
+          type: string
+          enum: [critical, high, medium, low, info]
+        page_url:
+          type: string
+        description:
+          type: string
+        reproduction_steps:
+          type: string
+          nullable: true
+        remediation:
+          type: string
+          nullable: true
+        cvss_score:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 10
+          nullable: true
+        status:
+          type: string
+          enum: [open, in_progress, fixed, accepted_risk, false_positive]
+        created_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+
+    TestRunListResponse:
+      type: object
+      required:
+        - data
+        - pagination
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestRun'
+        pagination:
+          type: object
+          required:
+            - page
+            - pageSize
+            - totalCount
+            - totalPages
+          properties:
+            page:
+              type: integer
+              minimum: 1
+            pageSize:
+              type: integer
+              minimum: 1
+            totalCount:
+              type: integer
+              minimum: 0
+            totalPages:
+              type: integer
+              minimum: 0
+
+    TestRunDetailResponse:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/TestRun'
+            - type: object
+              properties:
+                results:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TestResult'
+                metrics:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      page:
+                        type: string
+                      category:
+                        type: string
+                      total_tests:
+                        type: integer
+                      passed_tests:
+                        type: integer
+                      failed_tests:
+                        type: integer
+
+    PerformanceMetricsResponse:
+      type: object
+      required:
+        - data
+        - summary
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PerformanceMetric'
+        summary:
+          type: object
+          properties:
+            avgLCP:
+              type: number
+              format: float
+            avgFID:
+              type: number
+              format: float
+            avgCLS:
+              type: number
+              format: float
+            passRate:
+              type: number
+              format: float
+
+    AccessibilityViolationsResponse:
+      type: object
+      required:
+        - data
+        - summary
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessibilityViolation'
+        summary:
+          type: object
+          properties:
+            totalViolations:
+              type: integer
+            criticalCount:
+              type: integer
+            seriousCount:
+              type: integer
+            moderateCount:
+              type: integer
+            minorCount:
+              type: integer
+
+    SecurityFindingsResponse:
+      type: object
+      required:
+        - data
+        - summary
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecurityFinding'
+        summary:
+          type: object
+          properties:
+            totalFindings:
+              type: integer
+            criticalCount:
+              type: integer
+            highCount:
+              type: integer
+            mediumCount:
+              type: integer
+            lowCount:
+              type: integer
+
+    Error:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase JWT token (user authenticated)
+    serviceRoleAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase service role key (CI/CD pipelines)

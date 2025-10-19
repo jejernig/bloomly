@@ -1,0 +1,35 @@
+appId: any
+---
+# Templates Page - Role-Based Access Control Tests
+# Tests authentication, authorization, and tier permissions
+
+# Test 1: Unauthenticated Access (Should Redirect)
+- openLink: "http://localhost:3060/templates"
+# Should redirect to sign-in
+- assertVisible: "Sign In"
+
+# Test 2: Authenticated Access
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- assertVisible: "Dashboard"
+
+- tapOn: "Templates"
+- assertVisible: "Templates"
+- assertVisible: "Use Template"
+
+# Test 3: Free Tier Access
+# Free users can view all templates but may be blocked from using premium ones
+- assertVisible: "Template"
+
+# Test 4: Premium Template Lock
+# Note: Free users should see locked badges on professional templates
+# Clicking should show upgrade modal
+
+# Test 5: Session Persistence
+- openLink: "http://localhost:3060/templates"
+# Should still be authenticated
+- assertNotVisible: "Sign In"
+- assertVisible: "Templates"

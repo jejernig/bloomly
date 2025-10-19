@@ -1,0 +1,48 @@
+appId: any
+---
+# Templates Page - Backend Integration Tests
+# Tests API endpoints, data flow, database operations
+
+- openLink: "http://localhost:3060/auth/signin"
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- assertVisible: "Dashboard"
+
+# Test 1: API /api/templates Returns 200
+- tapOn: "Templates"
+- assertVisible: "Templates"
+- assertNotVisible: "Failed to load"
+- assertNotVisible: "Error"
+
+# Test 2: Template Data Loaded Correctly
+- assertVisible: "Use Template"
+- assertVisible: "Preview"
+
+# Test 3: Filter API Integration
+- tapOn: "seasonal"
+# Should filter via API
+- assertVisible: "Template"
+- assertNotVisible: "Failed"
+
+# Test 4: Search API Integration
+# Note: Search should call /api/templates with search parameter
+# Verify results returned correctly
+
+# Test 5: Use Template API
+- tapOn: "Use Template"
+# Should create project via POST /api/projects
+# Should navigate to editor on success
+
+# Test 6: Like Template API
+# Note: POST /api/templates/{id}/like
+# Should increment like count
+# Should update UI optimistically
+
+# Test 7: Database Consistency
+# Note: All database operations should use snake_case column names
+# No "column does not exist" errors
+- assertNotVisible: "column"
+- assertNotVisible: "does not exist"

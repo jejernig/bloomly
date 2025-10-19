@@ -1,0 +1,157 @@
+appId: any
+---
+# Templates Page - Green Path Tests
+# Test Suite: Templates Page Happy Path
+# Page: /templates
+# Purpose: Validate core user workflows under optimal conditions
+
+# ============================================
+# SETUP: Authenticate User
+# ============================================
+- openLink: "http://localhost:3060/auth/signin"
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- assertVisible: "Dashboard"
+
+# ============================================
+# Test 1: View All Templates
+# ============================================
+- openLink: "http://localhost:3060/templates"
+- assertVisible: "Templates"
+- assertVisible: "Choose from our collection"
+
+# Verify template cards loaded (should show 6 mock templates)
+- assertVisible: "Summer Sale Banner"
+- assertVisible: "Product Showcase - Minimal"
+- assertVisible: "Use Template"
+
+# ============================================
+# Test 2: Filter Templates by Category
+# ============================================
+- tapOn: "all"
+- assertVisible: "seasonal"
+- tapOn: "seasonal"
+
+# Verify filtered results (should show only Winter Collection template)
+- assertVisible: "Winter Collection"
+- assertNotVisible: "Summer Sale Banner"
+
+# ============================================
+# Test 3: Premium Filter Toggle
+# ============================================
+- openLink: "http://localhost:3060/templates"
+- assertVisible: "Templates"
+
+# Toggle premium filter
+- tapOn: "Premium Only"
+
+# Should show only premium templates (3 templates: Product Showcase, Motivational Quote, Winter Collection)
+- assertVisible: "Product Showcase - Minimal"
+- assertVisible: "Pro"
+- assertNotVisible: "Summer Sale Banner"
+
+# ============================================
+# Test 4: Use Template (Navigate to Editor)
+# ============================================
+- openLink: "http://localhost:3060/templates"
+- assertVisible: "Use Template"
+
+# Hover and click Use Template button
+- tapOn: "Use Template"
+
+# Should navigate to editor with template ID parameter
+# Note: Editor page may take time to load canvas
+- assertVisible: "Canvas"
+
+# ============================================
+# Test 5: View Template Card Details
+# ============================================
+- openLink: "http://localhost:3060/templates"
+
+# Verify template card shows all required information
+- assertVisible: "Summer Sale Banner"
+- assertVisible: "124 uses"
+- assertVisible: "sale-promotion"
+
+# Verify tags are displayed
+- assertVisible: "sale"
+- assertVisible: "summer"
+
+# ============================================
+# Test 6: Premium Badge Visible
+# ============================================
+# Premium templates should show Pro badge with crown icon
+- assertVisible: "Pro"
+- assertVisible: "Product Showcase - Minimal"
+
+# ============================================
+# Test 7: Clear Filters
+# ============================================
+- tapOn: "seasonal"
+- assertVisible: "Winter Collection"
+
+# Click clear filters button
+- tapOn: "Clear"
+
+# Should show all templates again
+- assertVisible: "Summer Sale Banner"
+- assertVisible: "Product Showcase - Minimal"
+- assertVisible: "6"
+
+# ============================================
+# Test 8: Navigate from Dashboard to Templates
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Dashboard"
+- tapOn: "Templates"
+- assertVisible: "Templates"
+- assertVisible: "Use Template"
+
+# ============================================
+# Test 9: Empty State (No Templates Found)
+# ============================================
+- openLink: "http://localhost:3060/templates"
+
+# Filter by category with no templates
+- tapOn: "lifestyle"
+- tapOn: "Premium Only"
+
+# Should show empty state message
+- assertVisible: "No templates found"
+- assertVisible: "Try adjusting your filters"
+
+# ============================================
+# Test 10: Template Usage Count Display
+# ============================================
+- openLink: "http://localhost:3060/templates"
+
+# Verify usage counts are displayed
+- assertVisible: "124 uses"
+- assertVisible: "156 uses"
+- assertVisible: "201 uses"
+
+# ============================================
+# Test 11: Category Display
+# ============================================
+# All templates should show their category
+- assertVisible: "sale promotion"
+- assertVisible: "product showcase"
+- assertVisible: "seasonal"
+
+# ============================================
+# Test 12: Authentication Required
+# ============================================
+# Test that unauthenticated users are redirected
+- openLink: "http://localhost:3060/auth/signin"
+- tapOn: "Sign Out"
+- assertVisible: "Sign In"
+
+- openLink: "http://localhost:3060/templates"
+# Should redirect to sign-in page
+- assertVisible: "Sign In"
+- assertNotVisible: "Templates"
+
+# Test complete - all green path scenarios validated

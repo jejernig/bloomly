@@ -165,7 +165,7 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
       // Clean up existing canvas event listeners
       store.canvas.off()
     }
-    
+
     // Set up canvas event listeners with debounced history saving
     canvas.on('object:added', store.saveToHistoryDebounced)
     canvas.on('object:modified', store.saveToHistoryDebounced)
@@ -179,8 +179,11 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
     canvas.on('selection:cleared', () => {
       set({ selectedObjectId: null })
     })
-    
+
     set({ canvas })
+
+    // Save initial state to history so undo can work properly
+    get().saveToHistory()
   },
   
   updateCanvasState: (updates) => {
@@ -210,7 +213,14 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
     if (!canvas) {
       return
     }
-    
+
+    // Check for duplicate ID
+    const isDuplicate = canvasState.objects.some(obj => obj.id === object.id)
+    if (isDuplicate) {
+      console.warn(`Object with ID ${object.id} already exists`)
+      return
+    }
+
     let fabricObject: fabric.Object
     
     switch (object.type) {
@@ -400,12 +410,12 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
     if (!canvas) {
       return
     }
-    
+
     const object = canvas.getObjects().find(obj => (obj as any).id === objectId)
     if (!object) {
       return
     }
-    
+
     switch (direction) {
       case 'up':
         canvas.bringObjectForward(object)
@@ -420,7 +430,19 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
         canvas.sendObjectToBack(object)
         break
     }
-    
+
+    // Sync canvasState.objects array with canvas layer order
+    const canvasObjects = canvas.getObjects()
+    set(state => ({
+      canvasState: {
+        ...state.canvasState,
+        objects: canvasObjects.map(obj => {
+          const id = (obj as any).id
+          return state.canvasState.objects.find(o => o.id === id)!
+        }).filter(Boolean)
+      }
+    }))
+
     get().throttledRender()
   },
   
@@ -628,23 +650,99 @@ export const useCanvasStore = create<CanvasStore>((set, get) => ({
     if (!canvas) {
       return
     }
-    
+
+    // Disable history while loading
+    set({ isHistoryDisabled: true })
+
     // Clear existing objects
     canvas.clear()
-    
+
     // Set canvas background
     canvas.backgroundColor = templateData.backgroundColor
-    
-    // Load template data
+
+    // Load template data (state only, don't add to canvas yet)
     set({ canvasState: templateData })
-    
-    // Add objects to canvas
+
+    // Create Fabric objects directly without calling addObject
+    // (addObject would duplicate objects in state since we already set canvasState above)
     templateData.objects.forEach(obj => {
-      get().addObject(obj)
+      let fabricObject: fabric.Object
+
+      switch (obj.type) {
+        case 'text':
+          const textProps = obj.properties as any
+          fabricObject = new fabric.IText(textProps.text, {
+            left: obj.x,
+            top: obj.y,
+            fontSize: textProps.fontSize,
+            fontFamily: textProps.fontFamily,
+            fill: textProps.color,
+            textAlign: textProps.textAlign,
+          })
+          break
+
+        case 'image':
+          const imageProps = obj.properties as any
+          fabric.Image.fromURL(imageProps.src, {
+            crossOrigin: 'anonymous'
+          }).then((img) => {
+            img.set({
+              left: obj.x,
+              top: obj.y,
+              scaleX: obj.width / (img.width || 1),
+              scaleY: obj.height / (img.height || 1),
+            })
+            ;(img as any).id = obj.id
+            canvas.add(img)
+            get().throttledRender()
+          }).catch((error) => {
+            console.error('Failed to load image:', error)
+          })
+          return
+
+        case 'shape':
+          const shapeProps = obj.properties as any
+          if (shapeProps.shapeType === 'rectangle') {
+            fabricObject = new fabric.Rect({
+              left: obj.x,
+              top: obj.y,
+              width: obj.width,
+              height: obj.height,
+              fill: shapeProps.fill,
+              stroke: shapeProps.stroke,
+              strokeWidth: shapeProps.strokeWidth,
+            })
+          } else if (shapeProps.shapeType === 'circle') {
+            fabricObject = new fabric.Circle({
+              left: obj.x,
+              top: obj.y,
+              radius: Math.min(obj.width, obj.height) / 2,
+              fill: shapeProps.fill,
+              stroke: shapeProps.stroke,
+              strokeWidth: shapeProps.strokeWidth,
+            })
+          } else {
+            return // Unsupported shape type
+          }
+          break
+
+        default:
+          return // Unsupported object type
+      }
+
+      ;(fabricObject as any).set({
+        id: obj.id,
+        selectable: !obj.locked,
+        opacity: obj.opacity,
+        angle: obj.rotation,
+      })
+
+      canvas.add(fabricObject)
     })
-    
+
+    // Re-enable history (don't save - let caller decide if history should be saved)
+    set({ isHistoryDisabled: false })
     get().throttledRender()
-    get().saveToHistory()
   },
   
   loadProject: (projectData) => {

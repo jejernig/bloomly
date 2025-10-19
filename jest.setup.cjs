@@ -131,6 +131,11 @@ process.env = {
   ...process.env,
   NEXT_PUBLIC_SUPABASE_URL: 'https://amvpmljsregjrmhwcfkt.supabase.co',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtdnBtbGpzcmVnanJtaHdjZmt0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc1MTIyMDAsImV4cCI6MjA3MzA4ODIwMH0.9WYNwJQZjFOmRGZ8-k2azHLs8QhMeoJCxLbvqs0uB_w',
+  SUPABASE_SERVICE_ROLE_KEY: 'mock-service-role-key-for-testing',
+  NEXT_PUBLIC_INSTAGRAM_APP_ID: 'mock-instagram-app-id',
+  INSTAGRAM_APP_SECRET: 'mock-instagram-app-secret',
+  NEXT_PUBLIC_APP_URL: 'http://localhost:3060',
+  OPENAI_API_KEY: 'sk-test-key-for-unit-tests',
 };
 
 // Mock localStorage for Zustand persist with actual storage functionality

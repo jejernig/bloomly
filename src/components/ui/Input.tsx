@@ -11,19 +11,21 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ 
-    className, 
-    type = 'text', 
-    error, 
-    label, 
-    helperText, 
-    leftIcon, 
+  ({
+    className,
+    type = 'text',
+    error,
+    label,
+    helperText,
+    leftIcon,
     rightIcon,
     containerClassName,
     id,
-    ...props 
+    ...props
   }, ref) => {
-    const inputId = id || `input-${Math.random().toString(36).substr(2, 9)}`
+    // Use React's useId hook for stable server/client ID generation
+    const generatedId = React.useId()
+    const inputId = id || generatedId
     const hasError = !!error
 
     return (

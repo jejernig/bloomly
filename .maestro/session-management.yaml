@@ -1,0 +1,200 @@
+appId: any
+---
+# Session Management & Cookie Persistence Tests
+# Tests @supabase/ssr session handling across page reloads and navigation
+# Verifies cookie expiration, refresh, and cleanup
+
+- launchApp
+
+# ============================================
+# Test 1: No Session Initially
+# ============================================
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# ============================================
+# Test 2: Establish Session
+# ============================================
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+# ============================================
+# Test 3: Session Persists Across Page Reload
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+- assertNotVisible: "Sign In"
+
+# ============================================
+# Test 4: Session Persists Across Navigation
+# ============================================
+- tapOn: "Templates"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+
+- tapOn: "Projects"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+# ============================================
+# Test 5: Session Available in All Protected Routes
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+- openLink: "http://localhost:3060/projects"
+- assertNotVisible: "Sign In"
+
+- openLink: "http://localhost:3060/templates"
+- assertNotVisible: "Sign In"
+
+- openLink: "http://localhost:3060/analytics"
+- assertNotVisible: "Sign In"
+
+- openLink: "http://localhost:3060/settings"
+- assertNotVisible: "Sign In"
+
+# ============================================
+# Test 6: Public Routes Accessible While Authenticated
+# ============================================
+- openLink: "http://localhost:3060/"
+- assertNotVisible: "Sign In"
+# Landing page should work
+
+- openLink: "http://localhost:3060/terms"
+- assertNotVisible: "Sign In"
+# Terms page is public
+
+- openLink: "http://localhost:3060/privacy"
+- assertNotVisible: "Sign In"
+# Privacy page is public
+
+# ============================================
+# Test 7: Sign Out Clears Session
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+- assertNotVisible: "Demo User"
+
+# ============================================
+# Test 8: Session Cleared - Protected Routes Redirect
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+- openLink: "http://localhost:3060/projects"
+- assertVisible: "Sign In"
+
+- openLink: "http://localhost:3060/editor"
+- assertVisible: "Sign In"
+
+# ============================================
+# Test 9: Re-authentication After Sign Out
+# ============================================
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+# ============================================
+# Test 10: Multiple Rapid Page Loads
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+- openLink: "http://localhost:3060/projects"
+- waitForAnimationToEnd
+- openLink: "http://localhost:3060/templates"
+- waitForAnimationToEnd
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+
+# Should maintain session throughout
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+- assertNotVisible: "Sign In"
+
+# ============================================
+# Test 11: Back Button Navigation
+# ============================================
+- tapOn: "Projects"
+- waitForAnimationToEnd
+- tapOn: "Templates"
+- waitForAnimationToEnd
+
+# Use browser back button
+- tapOn: "Back"
+- waitForAnimationToEnd
+# Should be on Projects page, still authenticated
+
+- tapOn: "Back"
+- waitForAnimationToEnd
+# Should be on Dashboard, still authenticated
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+# ============================================
+# Test 12: Remember Me Functionality
+# ============================================
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+
+# Check "Remember me" checkbox
+- tapOn: "Remember me"
+
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Session should persist longer with Remember Me
+
+# ============================================
+# Test 13: Concurrent Tab Behavior
+# ============================================
+# (Requires multi-tab support - manual test)
+# Sign out in one tab should reflect in other tabs
+
+# ============================================
+# Test 14: Token Refresh on Long Session
+# ============================================
+# (Requires time manipulation - manual test)
+# Session should auto-refresh before expiration

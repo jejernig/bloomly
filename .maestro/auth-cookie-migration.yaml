@@ -1,0 +1,179 @@
+appId: any
+---
+# Cookie-Based Authentication Migration Tests
+# Tests @supabase/ssr cookie authentication implementation
+# Verifies database column fixes (user_id, updated_at)
+
+- launchApp
+
+# ============================================
+# Test 1: Initial Unauthenticated State
+# ============================================
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+- assertNotVisible: "Demo User"
+
+# ============================================
+# Test 2: Attempt to Access Protected Route Without Auth
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Sign In"
+- assertVisible: "Email address"
+- assertVisible: "Password"
+- assertNotVisible: "Dashboard"
+- assertNotVisible: "Welcome back"
+
+# ============================================
+# Test 3: Sign In with Demo User (Cookie-Based Auth)
+# ============================================
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+
+# Wait for authentication and redirect
+- waitForAnimationToEnd
+
+# ============================================
+# Test 4: Verify Successful Authentication
+# ============================================
+- assertVisible: "Dashboard"
+- assertVisible: "Welcome back!"
+- assertVisible: "Demo User"
+- assertVisible: "free"
+- assertNotVisible: "Sign In"
+
+# ============================================
+# Test 5: Verify Dashboard Stats Loaded
+# ============================================
+- assertVisible: "Posts Created"
+- assertVisible: "0"
+- assertVisible: "Engagement Rate"
+- assertVisible: "0%"
+- assertVisible: "Followers"
+- assertVisible: "AI Generations Used"
+- assertVisible: "0/5"
+
+# ============================================
+# Test 6: Verify Usage Overview Loaded
+# ============================================
+- scroll
+- assertVisible: "Usage Overview"
+- assertVisible: "Free Plan"
+- assertVisible: "AI Generations"
+- assertVisible: "0"
+- assertVisible: " of "
+- assertVisible: "5"
+- assertVisible: "Projects"
+- assertVisible: "3"
+
+# ============================================
+# Test 7: Verify Recent Projects Section Loads
+# (Should NOT show "Failed to fetch projects" error)
+# ============================================
+- assertVisible: "Recent Projects"
+- assertNotVisible: "Failed to fetch projects"
+- assertNotVisible: "Try Again"
+
+# ============================================
+# Test 8: Session Persistence - Page Reload
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+- assertNotVisible: "Sign In"
+
+# ============================================
+# Test 9: Session Persistence - Direct Navigation
+# ============================================
+- openLink: "http://localhost:3060/projects"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+# Should stay authenticated
+
+- openLink: "http://localhost:3060/templates"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+
+- openLink: "http://localhost:3060/settings"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+
+# ============================================
+# Test 10: Sign Out and Verify Cookie Cleared
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Navigate to settings to sign out
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+# Should redirect to sign in
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+- assertNotVisible: "Demo User"
+
+# ============================================
+# Test 11: Verify Cookie Cleared - Try Protected Route
+# ============================================
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+- openLink: "http://localhost:3060/projects"
+- assertVisible: "Sign In"
+- assertNotVisible: "Projects"
+
+# ============================================
+# Test 12: Re-authentication with Same User
+# ============================================
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+- assertVisible: "Welcome back!"
+
+# ============================================
+# Test 13: Invalid Credentials
+# ============================================
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+- tapOn: "Email address"
+- inputText: "invalid@example.com"
+- tapOn: "Password"
+- inputText: "WrongPassword123!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Should show error message
+- assertNotVisible: "Dashboard"
+- assertVisible: "Sign In"
+
+# ============================================
+# Test 14: Empty Form Validation
+# ============================================
+- tapOn: "Email address"
+- inputText: ""
+- tapOn: "Password"
+- inputText: ""
+- tapOn: "Sign in"
+
+# Should show validation errors
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"

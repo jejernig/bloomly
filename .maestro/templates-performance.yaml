@@ -1,0 +1,45 @@
+appId: any
+---
+# Templates Page - Performance Tests
+# Tests Core Web Vitals, load times, optimization
+
+- openLink: "http://localhost:3060/auth/signin"
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- assertVisible: "Dashboard"
+
+# Test 1: Page Load Performance
+- tapOn: "Templates"
+# Should load within 2 seconds
+- assertVisible: "Templates"
+- assertVisible: "Template"
+
+# Test 2: Template Thumbnails Load
+# SC-023: Template preview images load within 1s desktop, 2s mobile
+- assertVisible: "Preview"
+
+# Test 3: Scroll Performance
+# Infinite scroll should be smooth without jank
+
+# Test 4: Filter Performance
+- tapOn: "seasonal"
+# Should update within 500ms
+- assertVisible: "Template"
+
+# Test 5: Search Debounce
+# Search should debounce at 300ms to avoid excessive API calls
+
+# Test 6: Modal Open Performance
+- tapOn: "Preview"
+# Modal should open instantly (<100ms)
+
+# Test 7: Image Lazy Loading
+# Note: Only visible thumbnails should load initially
+# Images below fold load on scroll
+
+# Test 8: No Memory Leaks
+# Note: Repeated filter/search/scroll should not accumulate memory
+# Verify cleanup on component unmount

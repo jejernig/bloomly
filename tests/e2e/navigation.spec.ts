@@ -366,10 +366,11 @@ test.describe('Navigation and Page Loads', () => {
     })
   })
 
-  test.describe('Mobile Navigation', () => {
-    test.use({ viewport: { width: 375, height: 667 } }) // iPhone 8 size
-    
-    test('mobile navigation works correctly', async ({ page }) => {
+  const mobileNavigationTest = test.extend({})
+  mobileNavigationTest.use({ viewport: { width: 375, height: 667 } }) // iPhone 8 size
+
+  mobileNavigationTest.describe('Mobile Navigation', () => {
+    mobileNavigationTest('mobile navigation works correctly', async ({ page }) => {
       await page.goto('/')
       
       // Look for mobile menu button (hamburger)
@@ -389,7 +390,7 @@ test.describe('Navigation and Page Loads', () => {
       }
     })
 
-    test('touch navigation works on mobile', async ({ page }) => {
+    mobileNavigationTest('touch navigation works on mobile', async ({ page }) => {
       await page.goto('/')
       
       // Test swipe gestures if implemented

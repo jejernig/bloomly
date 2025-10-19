@@ -1,0 +1,296 @@
+appId: any
+---
+# Authentication Edge Cases & Error Handling Tests
+# Tests unusual scenarios, race conditions, and error states
+
+- launchApp
+
+# ============================================
+# Test 1: Email Validation
+# ============================================
+- assertVisible: "Sign In"
+
+# Invalid email format
+- tapOn: "Email address"
+- inputText: "notanemail"
+- tapOn: "Password"
+- inputText: "Password123!"
+- tapOn: "Sign in"
+
+# Should show validation error
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# Clear and try again
+- tapOn: "Email address"
+- inputText: ""
+
+# ============================================
+# Test 2: Password Requirements
+# ============================================
+# Too short password
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "12345"
+- tapOn: "Sign in"
+
+# Should show validation error
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# ============================================
+# Test 3: SQL Injection Attempts
+# ============================================
+- tapOn: "Email address"
+- inputText: "' OR '1'='1"
+- tapOn: "Password"
+- inputText: "' OR '1'='1"
+- tapOn: "Sign in"
+
+# Should safely reject without SQL errors
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+- assertNotVisible: "SQL"
+- assertNotVisible: "syntax error"
+
+# ============================================
+# Test 4: XSS Attempts in Credentials
+# ============================================
+- tapOn: "Email address"
+- inputText: "<script>alert('xss')</script>"
+- tapOn: "Password"
+- inputText: "<img src=x onerror=alert('xss')>"
+- tapOn: "Sign in"
+
+# Should safely reject without executing scripts
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# ============================================
+# Test 5: Extremely Long Input
+# ============================================
+- tapOn: "Email address"
+- inputText: "averylongemailaddressthatexceedsreasonablelimitsandshouldbetrimmedorrejectedbythevalidationsystem@example.com"
+- tapOn: "Password"
+- inputText: "averylongpasswordthatexceedsreasonablelimitsandshouldbetrimmedorrejectedbythevalidationsystem123456789"
+- tapOn: "Sign in"
+
+# Should handle gracefully
+- assertVisible: "Sign In"
+
+# ============================================
+# Test 6: Special Characters in Password
+# ============================================
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Should authenticate successfully with special chars
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+# Sign out for next tests
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+# ============================================
+# Test 7: Case Sensitivity in Email
+# ============================================
+- tapOn: "Email address"
+- inputText: "DEMO@BLOOMLY.IO"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Email should be case-insensitive (standard)
+# Should authenticate successfully
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+# ============================================
+# Test 8: Whitespace in Email
+# ============================================
+- tapOn: "Email address"
+- inputText: "  demo@bloomly.io  "
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Should trim whitespace and authenticate
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+# ============================================
+# Test 9: Empty Form Submission
+# ============================================
+- tapOn: "Sign in"
+
+# Should show validation errors for empty fields
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# ============================================
+# Test 10: Rapid Repeated Sign In Attempts
+# ============================================
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "WrongPassword1"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+- tapOn: "Password"
+- inputText: "WrongPassword2"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+- tapOn: "Password"
+- inputText: "WrongPassword3"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Should handle multiple failed attempts gracefully
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# ============================================
+# Test 11: Non-Existent User
+# ============================================
+- tapOn: "Email address"
+- inputText: "nonexistent@example.com"
+- tapOn: "Password"
+- inputText: "Password123!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Should show error message
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# ============================================
+# Test 12: Correct Email, Wrong Password
+# ============================================
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "WrongPassword123!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Should show invalid credentials error
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# ============================================
+# Test 13: Sign In During Loading State
+# ============================================
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+
+# Double-click sign in button rapidly
+- tapOn: "Sign in"
+- tapOn: "Sign in"
+
+# Should handle duplicate requests gracefully
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+# ============================================
+# Test 14: Navigation During Sign In
+# ============================================
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+
+# Immediately try to navigate away
+- openLink: "http://localhost:3060/"
+
+# Should complete authentication or handle gracefully
+- waitForAnimationToEnd
+
+# ============================================
+# Test 15: Forgot Password Link
+# ============================================
+- openLink: "http://localhost:3060/auth/signin"
+- assertVisible: "Forgot your password?"
+- tapOn: "Forgot your password?"
+- waitForAnimationToEnd
+
+# Should navigate to password reset
+- assertVisible: "Reset Password"
+- assertVisible: "Email address"
+
+# ============================================
+# Test 16: Sign Up Link
+# ============================================
+- openLink: "http://localhost:3060/auth/signin"
+- assertVisible: "Don't have an account?"
+- tapOn: "Sign up for free"
+- waitForAnimationToEnd
+
+# Should navigate to sign up page
+- assertVisible: "Sign Up"
+- assertVisible: "Create your account"
+
+# ============================================
+# Test 17: Back to Home Link
+# ============================================
+- openLink: "http://localhost:3060/auth/signin"
+- assertVisible: "Back to home"
+- tapOn: "Back to home"
+- waitForAnimationToEnd
+
+# Should navigate to landing page
+- assertNotVisible: "Sign In"
+
+# ============================================
+# Test 18: Direct URL Access While Authenticated
+# ============================================
+- openLink: "http://localhost:3060/auth/signin"
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Now authenticated
+- assertVisible: "Dashboard"
+
+# Try to access sign-in page
+- openLink: "http://localhost:3060/auth/signin"
+
+# Should redirect to dashboard (already authenticated)
+# Or show sign-in page (acceptable UX)

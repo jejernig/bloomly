@@ -1,0 +1,209 @@
+appId: any
+---
+# Dashboard Components Tests
+# Tests DashboardOverview, UsageStats, RecentProjects, and TemplateGrid
+
+- launchApp
+
+# Setup: Sign in with Free Tier User
+- assertVisible: "Sign In"
+- tapOn: "Email"
+- inputText: "free@bloomly.io"
+- tapOn: "Password"
+- inputText: "TestPassword123!"
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# ============================================
+# DashboardOverview Component Tests
+# ============================================
+
+# Test 1: Overview Section Visible
+- assertVisible: "Overview"
+- assertVisible: "Posts Created"
+- assertVisible: "Engagement Rate"
+- assertVisible: "Followers"
+- assertVisible: "AI Generations"
+
+# Test 2: Overview Stats Display Numbers
+# Should show 0 for new user or actual numbers
+- assertVisible: "0"  # Posts Created (new user)
+
+# Test 3: Overview Icons Present
+- assertVisible: "📝"  # Posts icon
+- assertVisible: "❤️"  # Engagement icon
+- assertVisible: "👥"  # Followers icon
+- assertVisible: "✨"  # AI Generations icon
+
+# ============================================
+# UsageStats Component Tests
+# ============================================
+
+# Test 4: Usage Statistics Section Visible
+- assertVisible: "Usage Statistics"
+- assertVisible: "AI Generations"
+- assertVisible: "Projects"
+- assertVisible: "Instagram Accounts"
+
+# Test 5: Free Tier Usage Limits Displayed
+- assertVisible: "5"  # AI Generations limit
+- assertVisible: "3"  # Projects limit
+- assertVisible: "1"  # Instagram Accounts limit
+
+# Test 6: Progress Bars Visible
+- scroll
+# Should see progress bars for each usage metric
+- assertVisible: "0 / 5"  # AI usage for new user
+- assertVisible: "2 / 3"  # Projects (2 test projects seeded)
+- assertVisible: "0 / 1"  # Instagram
+
+# Test 7: Upgrade CTA for Free Tier
+- assertVisible: "Upgrade to Professional"
+- assertVisible: "Unlock more AI generations"
+
+# Test 8: Upgrade Button Navigates
+- tapOn: "Upgrade to Professional"
+- waitForAnimationToEnd
+- assertVisible: "Pricing"
+- assertVisible: "Professional"
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# ============================================
+# RecentProjects Component Tests
+# ============================================
+
+# Test 9: Recent Projects Section Visible
+- assertVisible: "Recent Projects"
+
+# Test 10: Test Projects Displayed
+- assertVisible: "TEST-Free-Project-1"
+- assertVisible: "TEST-Free-Project-2"
+
+# Test 11: Project Cards Have Edit Buttons
+- assertVisible: "Edit"
+
+# Test 12: Edit Button Navigates to Editor
+- tapOn: "Edit"
+- waitForAnimationToEnd
+- assertVisible: "Editor"
+# Should load project canvas
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 13: Empty State When No Projects
+# (Skip for now since we seeded test projects)
+
+# ============================================
+# TemplateGrid Component Tests
+# ============================================
+
+# Test 14: Popular Templates Section Visible
+- scroll
+- assertVisible: "Popular Templates"
+
+# Test 15: Template Cards Displayed (Should show 4)
+- assertVisible: "TEST-Fashion-Post-Template"
+- assertVisible: "TEST-Sale-Template"
+
+# Test 16: Template Cards Have Preview
+# Should show thumbnail or placeholder
+
+# Test 17: Template Click Opens Preview
+- tapOn: "TEST-Fashion-Post-Template"
+- waitForAnimationToEnd
+- assertVisible: "Use Template"
+- tapOn: "Close"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# ============================================
+# Professional Tier Component Tests
+# ============================================
+
+# Test 18: Sign Out and Sign In with Professional Tier
+- tapOn: "Settings"
+- scroll
+- tapOn: "Sign Out"
+- waitForAnimationToEnd
+- tapOn: "Email"
+- inputText: "pro@bloomly.io"
+- tapOn: "Password"
+- inputText: "TestPassword123!"
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 19: Professional Tier Usage Limits
+- scroll
+- assertVisible: "Usage Statistics"
+- assertVisible: "100"  # AI Generations limit
+- assertVisible: "50"   # Projects limit
+- assertVisible: "3"    # Instagram Accounts limit
+
+# Test 20: No Upgrade CTA for Professional Tier
+- assertNotVisible: "Upgrade to Professional"
+
+# Test 21: Professional Projects Displayed
+- assertVisible: "Recent Projects"
+- assertVisible: "TEST-Pro-Project-1"
+- assertVisible: "TEST-Pro-Project-2"
+
+# ============================================
+# Enterprise Tier Component Tests
+# ============================================
+
+# Test 22: Sign Out and Sign In with Enterprise Tier
+- tapOn: "Settings"
+- scroll
+- tapOn: "Sign Out"
+- waitForAnimationToEnd
+- tapOn: "Email"
+- inputText: "ent@bloomly.io"
+- tapOn: "Password"
+- inputText: "TestPassword123!"
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 23: Enterprise Tier Usage Limits
+- scroll
+- assertVisible: "Usage Statistics"
+- assertVisible: "Unlimited"  # AI Generations
+- assertVisible: "Unlimited"  # Projects
+
+# Test 24: Enterprise Projects Displayed
+- assertVisible: "Recent Projects"
+- assertVisible: "TEST-Enterprise-Project-1"
+- assertVisible: "TEST-Enterprise-Project-2"
+
+# ============================================
+# Responsive Design Tests
+# ============================================
+
+# Test 25: Mobile Layout
+# All components should be stacked vertically on mobile
+
+# Test 26: Desktop Layout (2-column grid for projects/templates)
+# Would need to resize viewport for proper testing
+
+# ============================================
+# Loading States Tests
+# ============================================
+
+# Test 27: Refresh Dashboard to Test Loading States
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+# Should briefly show loading spinner
+- assertVisible: "Dashboard"
+
+# ============================================
+# Error State Tests
+# ============================================
+
+# Test 28: API Failure Handling
+# (Requires network mocking or API shutdown)
+# Should show error message with retry button

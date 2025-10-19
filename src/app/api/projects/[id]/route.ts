@@ -1,20 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
-import { cookies } from 'next/headers'
+import { createServerClient } from '@supabase/ssr'
+import type { Database } from '@/types/supabase'
+import { getAPIUser } from '@/lib/auth-helpers'
 
 // GET /api/projects/[id] - Get specific project
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const supabase = createRouteHandlerClient({ cookies })
+    const supabase = createServerClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll() {
+            // No-op for API routes
+          },
+        },
+      }
+    )
     const projectId = params.id
-    
+
     // Get authenticated user
-    const { data: { session }, error: authError } = await supabase.auth.getSession()
-    if (authError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const { user, error: authError } = await getAPIUser(request)
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || 'Unauthorized' }, { status: 401 })
     }
 
     // Fetch specific project
@@ -22,7 +33,7 @@ export async function GET(
       .from('projects')
       .select('*')
       .eq('id', projectId)
-      .eq('userId', session.user.id) // Ensure user owns the project
+      .eq('user_id', user.id) // Changed from 'userId' to 'user_id'
       .single()
 
     if (error) {
@@ -49,18 +60,28 @@ export async function GET(
 }
 
 // PUT /api/projects/[id] - Update project
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const supabase = createRouteHandlerClient({ cookies })
+    const supabase = createServerClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll() {
+            // No-op for API routes
+          },
+        },
+      }
+    )
     const projectId = params.id
-    
+
     // Get authenticated user
-    const { data: { session }, error: authError } = await supabase.auth.getSession()
-    if (authError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const { user, error: authError } = await getAPIUser(request)
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || 'Unauthorized' }, { status: 401 })
     }
 
     const body = await request.json()
@@ -100,9 +121,10 @@ export async function PUT(
     // Update project
     const { data: project, error } = await supabase
       .from('projects')
+      // @ts-ignore - Database type has incomplete Update type for projects table
       .update(updateData)
       .eq('id', projectId)
-      .eq('userId', session.user.id) // Ensure user owns the project
+      .eq('user_id', user.id) // Changed from 'userId' to 'user_id'
       .select()
       .single()
 
@@ -129,36 +151,57 @@ export async function PUT(
   }
 }
 
-// DELETE /api/projects/[id] - Delete project
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+// DELETE /api/projects/[id] - Delete project (soft delete)
+export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const supabase = createRouteHandlerClient({ cookies })
+    const supabase = createServerClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll() {
+            // No-op for API routes
+          },
+        },
+      }
+    )
     const projectId = params.id
-    
+
     // Get authenticated user
-    const { data: { session }, error: authError } = await supabase.auth.getSession()
-    if (authError || !session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const { user, error: authError } = await getAPIUser(request)
+    if (authError || !user) {
+      return NextResponse.json({ error: authError || 'Unauthorized' }, { status: 401 })
     }
 
-    // Delete project
-    const { error } = await supabase
+    // Soft delete project by setting deleted_at timestamp
+    const { data: project, error } = await supabase
       .from('projects')
-      .delete()
+      // @ts-ignore - Database type has incomplete Update type for projects table
+      .update({
+        deleted_at: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      })
       .eq('id', projectId)
-      .eq('userId', session.user.id) // Ensure user owns the project
+      .eq('user_id', user.id)
+      .is('deleted_at', null) // Only soft delete if not already deleted
+      .select()
+      .single()
 
     if (error) {
+      if (error.code === 'PGRST116') {
+        return NextResponse.json({ error: 'Project not found or already deleted' }, { status: 404 })
+      }
       console.error('Database error:', error)
       return NextResponse.json({ error: 'Failed to delete project' }, { status: 500 })
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Project deleted successfully'
+      message: 'Project deleted successfully',
+      data: project,
     })
 
   } catch (error) {

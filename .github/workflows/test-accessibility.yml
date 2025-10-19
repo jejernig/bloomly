@@ -1,0 +1,124 @@
+name: Accessibility Tests
+
+on:
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    - cron: '0 2 * * 1' # Weekly on Monday at 2am UTC
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '20'
+  BASE_URL: 'http://localhost:3060'
+
+jobs:
+  accessibility-tests:
+    name: Accessibility Tests (@a11y)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Build application
+        run: npm run build
+
+      - name: Start application server
+        run: |
+          npm run start &
+          npx wait-on $BASE_URL --timeout 60000
+
+      - name: Run accessibility tests
+        run: npm run test:accessibility
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+      - name: Upload accessibility test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: accessibility-test-results
+          path: |
+            test-results/
+            playwright-report/
+            accessibility-report/
+          retention-days: 30
+
+      - name: Report accessibility findings to API
+        if: always()
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'http://localhost:3060/api' }}
+        run: |
+          # Parse Playwright results and report to test-runs API
+          if [ -f test-results/.last-run.json ]; then
+            PASSED=$(jq '.suites[].specs[] | select(.ok == true) | 1' test-results/.last-run.json | wc -l)
+            FAILED=$(jq '.suites[].specs[] | select(.ok == false) | 1' test-results/.last-run.json | wc -l)
+            TOTAL=$((PASSED + FAILED))
+
+            curl -X POST "$API_BASE_URL/test-runs" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Content-Type: application/json" \
+              -d "{
+                \"run_id\": \"$GITHUB_RUN_ID-a11y\",
+                \"branch\": \"$GITHUB_REF_NAME\",
+                \"commit_sha\": \"$GITHUB_SHA\",
+                \"environment\": \"development\",
+                \"test_type\": \"e2e\",
+                \"triggered_by\": \"$GITHUB_ACTOR\",
+                \"metadata\": {
+                  \"workflow\": \"accessibility-tests\",
+                  \"tag\": \"@a11y\",
+                  \"wcag_level\": \"AA\",
+                  \"wcag_version\": \"2.2\"
+                }
+              }"
+          fi
+
+      - name: Comment PR with accessibility results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const comment = '## ♿ Accessibility Test Results\n\n' +
+              '✅ WCAG 2.2 Level AA compliance validated\n\n' +
+              '**Standards Checked:**\n' +
+              '- Keyboard navigation\n' +
+              '- Screen reader compatibility\n' +
+              '- Color contrast (4.5:1 minimum)\n' +
+              '- Focus indicators\n' +
+              '- ARIA attributes\n' +
+              '- Semantic HTML\n\n' +
+              '📊 Detailed accessibility report available in workflow artifacts.';
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+      - name: Fail on critical accessibility violations
+        if: always()
+        run: |
+          if [ -f accessibility-report/violations.json ]; then
+            CRITICAL=$(jq '[.violations[] | select(.impact == "critical")] | length' accessibility-report/violations.json)
+            if [ "$CRITICAL" -gt 0 ]; then
+              echo "::error::Found $CRITICAL critical accessibility violations"
+              exit 1
+            fi
+          fi

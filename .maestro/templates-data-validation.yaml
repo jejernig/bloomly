@@ -1,0 +1,51 @@
+appId: any
+---
+# Templates Page - Data Validation Tests
+# Tests schema validation, formats, sanitization
+
+- openLink: "http://localhost:3060/auth/signin"
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- assertVisible: "Dashboard"
+
+# Test 1: Valid Template Data Schema
+- tapOn: "Templates"
+- assertVisible: "Templates"
+- assertVisible: "Template"
+
+# Verify template cards have all required fields
+- assertVisible: "Preview"
+- assertVisible: "Use Template"
+
+# Test 2: Category Validation
+# Note: Only valid categories should be displayed
+# Invalid categories should be rejected or sanitized
+
+# Test 3: URL Parameter Validation
+- openLink: "http://localhost:3060/templates?category=seasonal"
+# Should accept valid category
+- assertVisible: "seasonal"
+
+# Test 4: Invalid Category Handling
+- openLink: "http://localhost:3060/templates?category=invalid123"
+# Should fall back to "all" or show empty state
+- assertVisible: "Templates"
+
+# Test 5: Search Input Sanitization
+# Note: Input should be sanitized before API call
+# No dangerous characters passed through
+
+# Test 6: Thumbnail URL Validation
+# Note: Only valid image URLs should be rendered
+# Malformed URLs should use fallback
+
+# Test 7: Template ID Format
+# Note: Template IDs should be UUIDs or valid format
+# No SQL injection via ID parameter
+
+# Test 8: Tier Required Validation
+# Note: tier_required field should be 'free', 'professional', or 'enterprise'
+# Invalid values should default to 'free'

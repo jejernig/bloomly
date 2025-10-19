@@ -1,0 +1,98 @@
+appId: any
+---
+# Dashboard Authentication Flow Tests
+# Tests protected route behavior, authentication requirements, and session handling
+
+- launchApp
+
+# Test 1: Unauthenticated User Redirect
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# Navigate to dashboard without authentication (should redirect to signin)
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Sign In"
+- assertVisible: "Email"
+- assertVisible: "Password"
+
+# Test 2: Sign In with Free Tier User
+- tapOn: "Email"
+- inputText: "free@bloomly.io"
+- tapOn: "Password"
+- inputText: "TestPassword123!"
+- tapOn: "Sign In"
+
+# Wait for dashboard to load
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Welcome back!"
+- assertVisible: "Quick Actions"
+
+# Verify user is authenticated
+- assertVisible: "Create stunning Instagram content"
+
+# Test 3: Dashboard Components Loaded
+- assertVisible: "Overview"
+- assertVisible: "Usage Statistics"
+- assertVisible: "Recent Projects"
+- assertVisible: "Popular Templates"
+
+# Test 4: Protected Route Access After Auth
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Dashboard"
+- assertNotVisible: "Sign In"
+
+# Test 5: Sign Out and Verify Redirect
+- tapOn: "Settings"
+- scroll
+- tapOn: "Sign Out"
+- waitForAnimationToEnd
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# Test 6: Try to Access Dashboard After Sign Out (should redirect)
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+# Test 7: Sign In with Professional Tier User
+- tapOn: "Email"
+- inputText: "pro@bloomly.io"
+- tapOn: "Password"
+- inputText: "TestPassword123!"
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Professional"
+
+# Test 8: Sign In with Enterprise Tier User
+- tapOn: "Settings"
+- scroll
+- tapOn: "Sign Out"
+- waitForAnimationToEnd
+- tapOn: "Email"
+- inputText: "ent@bloomly.io"
+- tapOn: "Password"
+- inputText: "TestPassword123!"
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Enterprise"
+
+# Test 9: Session Persistence (Reload Page)
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Dashboard"
+- assertNotVisible: "Sign In"
+
+# Test 10: Invalid Credentials
+- tapOn: "Settings"
+- scroll
+- tapOn: "Sign Out"
+- waitForAnimationToEnd
+- tapOn: "Email"
+- inputText: "invalid@example.com"
+- tapOn: "Password"
+- inputText: "WrongPassword123!"
+- tapOn: "Sign In"
+- assertVisible: "Invalid login credentials"
+- assertNotVisible: "Dashboard"

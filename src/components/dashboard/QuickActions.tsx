@@ -36,13 +36,13 @@ const quickActions = [
 
 export function QuickActions() {
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-      <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
-      
+    <div className="space-y-4">
+      <h2 className="text-lg font-semibold text-gray-900">Quick Actions</h2>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {quickActions.map((action) => (
           <Link key={action.name} href={action.href}>
-            <div className="group p-4 rounded-lg border border-gray-200 hover:border-gray-300 transition-all hover:shadow-md cursor-pointer">
+            <div className="group p-4 rounded-lg bg-white border border-gray-200 shadow-sm hover:border-primary-300 hover:shadow-lg transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
               <div className="flex items-center mb-3">
                 <div className={`p-2 rounded-lg ${action.color} text-white`}>
                   <action.icon className="h-5 w-5" />

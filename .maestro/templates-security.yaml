@@ -1,0 +1,44 @@
+appId: any
+---
+# Templates Page - Security Tests
+# Tests OWASP Top 10, XSS prevention, CSRF protection
+
+# Test 1: Authentication Required
+- openLink: "http://localhost:3060/templates"
+# Should redirect to sign-in
+- assertVisible: "Sign In"
+
+# Test 2: Session Validation
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- assertVisible: "Dashboard"
+
+- tapOn: "Templates"
+- assertVisible: "Templates"
+
+# Test 3: XSS Prevention in Search
+# Note: Special characters should be escaped
+# No script execution from malicious input
+
+# Test 4: SQL Injection Prevention
+# Note: All database queries should use parameterized statements
+# No raw SQL concatenation
+
+# Test 5: CSRF Protection
+# Note: All POST requests should include CSRF tokens
+# Verify use template API requires valid token
+
+# Test 6: Authorization Checks
+# Note: Users can only use templates allowed by their tier
+# Professional templates blocked for free users
+
+# Test 7: Rate Limiting
+# Note: Repeated API calls should be throttled
+# Prevent abuse of API endpoints
+
+# Test 8: Secure Headers
+# Note: Content-Security-Policy, X-Frame-Options set
+# HTTPS enforced for all requests

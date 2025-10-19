@@ -1,0 +1,23 @@
+appId: com.bloomly.app
+name: Analytics Edge – Upgrade Gate (SERF)
+actions:
+  - launchApp
+  - evalScript: |
+      await serf.invoke({
+        tag: 'analytics.edge.seed-upgrade-gate',
+        payload: { storyId: 'analytics-edge-upgrade-gate' }
+      })
+  - evaluateOnElement:
+      by: web
+      platform: web
+      selector: "window.localStorage.setItem('auth-storage', JSON.stringify({ state: { user: { id: 'test-user-id', email: 'sophia.reyes@boutique.co' }, profile: { id: 'test-user-id', subscription_tier: 'free' }, isLoading: false, error: null }, version: 0 }))"
+  - openLink:
+      link: http://127.0.0.1:3060/analytics
+  - assertVisible:
+      text: "Unlock Analytics"
+  - assertVisible:
+      text: "Upgrade to Professional"
+  - tapOn:
+      text: "Upgrade to Professional"
+  - assertVisible:
+      text: "Settings"

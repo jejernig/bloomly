@@ -139,14 +139,14 @@ export function DashboardOverview() {
     return (
       <InlineErrorBoundary>
         <div className="col-span-full">
-          <div className="boutique-card text-center py-8">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 text-center py-8">
             <div className="text-red-400 mb-4">
               <AlertCircle className="h-12 w-12 mx-auto" />
             </div>
             <p className="text-gray-500 mb-4">{error}</p>
-            <Button 
+            <Button
               onClick={loadDashboardData}
-              variant="outline" 
+              variant="outline"
               size="sm"
               className="flex items-center gap-2 mx-auto"
             >
@@ -163,7 +163,7 @@ export function DashboardOverview() {
     <InlineErrorBoundary>
       <div className="grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <div key={stat.name} className="boutique-card">
+          <div key={stat.name} className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
             <div className="flex items-center">
               <div className="flex-shrink-0">
                 <stat.icon className="h-7 w-7 sm:h-8 sm:w-8 text-primary-600" />
@@ -178,8 +178,8 @@ export function DashboardOverview() {
                       {stat.value}
                     </div>
                     <div className={`ml-1.5 sm:ml-2 flex items-baseline text-xs sm:text-sm font-semibold ${
-                      stat.changeType === 'positive' ? 'text-green-600' : 
-                      stat.changeType === 'negative' ? 'text-red-600' : 
+                      stat.changeType === 'positive' ? 'text-green-600' :
+                      stat.changeType === 'negative' ? 'text-red-600' :
                       'text-gray-500'
                     }`}>
                       {stat.change}

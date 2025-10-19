@@ -20,13 +20,15 @@ export async function apiRequest<T = any>(
   options: RequestInit = {}
 ): Promise<APIResponse<T>> {
   const url = `${API_BASE_URL}/api${endpoint}`
-  
+
+  const { headers, ...restOptions } = options
   const config: RequestInit = {
+    ...restOptions,
+    credentials: 'include', // Send cookies with requests
     headers: {
       'Content-Type': 'application/json',
-      ...options.headers,
+      ...headers,
     },
-    ...options,
   }
 
   try {

@@ -1,0 +1,25 @@
+appId: com.bloomly.app
+name: Analytics Greenfield – Pro Tier Insight (SERF)
+actions:
+  - launchApp
+  - evalScript: |
+      await serf.invoke({
+        tag: 'analytics.greenfield.seed',
+        payload: { storyId: 'analytics-greenfield-pro-tier-insights' }
+      })
+  - evaluateOnElement:
+      by: web
+      platform: web
+      selector: "window.localStorage.setItem('auth-storage', JSON.stringify({ state: { user: { id: 'test-user-id', email: 'priya.desai@bloomly.io' }, profile: { id: 'test-user-id', subscription_tier: 'professional' }, isLoading: false, error: null }, version: 0 }))"
+  - openLink:
+      link: http://127.0.0.1:3060/analytics
+  - assertVisible:
+      text: "Analytics"
+  - tapOn:
+      text: "Last 7 days"
+  - tapOn:
+      text: "Engagement"
+  - tapOn:
+      text: "Export Data"
+  - assertVisible:
+      text: "Analytics data exported successfully"

@@ -12,8 +12,11 @@ const customJestConfig = {
   testPathIgnorePatterns: [
     '<rootDir>/.next/',
     '<rootDir>/node_modules/',
-    '<rootDir>/tests/', // Ignore all Playwright tests (run separately)
+    '<rootDir>/tests/e2e/', // Ignore Playwright E2E tests (run separately)
+    '<rootDir>/tests/accessibility/', // Ignore Playwright accessibility tests
+    '<rootDir>/tests/performance/', // Ignore Playwright performance tests
     '<rootDir>/coverage/',
+    '<rootDir>/scripts/__tests__/', // Ignore script tests (use ES modules with top-level await)
   ],
   collectCoverageFrom: [
     'src/**/*.{js,jsx,ts,tsx}',
@@ -64,6 +67,7 @@ const customJestConfig = {
   testMatch: [
     '<rootDir>/src/**/__tests__/**/*.{js,jsx,ts,tsx}',
     '<rootDir>/src/**/*.(test|spec).{js,jsx,ts,tsx}',
+    '<rootDir>/tests/unit/**/*.(test|spec).{js,jsx,ts,tsx}',
     '<rootDir>/scripts/__tests__/**/*.{js,test.js}',
   ],
   // Configure test timeouts

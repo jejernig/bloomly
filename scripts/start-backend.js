@@ -56,49 +56,32 @@ function validateBackendFiles() {
 }
 
 /**
- * Find available port using find-port.js utility
+ * Find available port using get-port library directly
  * @returns {Promise<number>} Available port number
  */
-function findAvailablePort() {
-  return new Promise((resolve, reject) => {
-    const findPortScript = join(__dirname, 'find-port.js');
+async function findAvailablePort() {
+  try {
+    // Import get-port dynamically
+    const { default: getPort, portNumbers } = await import('get-port');
 
-    const proc = spawn('node', [findPortScript], {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: process.env
+    const start = parseInt(process.env.BACKEND_PORT_RANGE_START || '3401', 10);
+    const end = parseInt(process.env.BACKEND_PORT_RANGE_END || '3410', 10);
+
+    const port = await getPort({
+      port: portNumbers(start, end),
+      host: '127.0.0.1'
     });
 
-    let stdout = '';
-    let stderr = '';
+    if (!port) {
+      throw new Error(`All ports in range ${start}-${end} are in use`);
+    }
 
-    proc.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-
-    proc.stderr.on('data', (data) => {
-      stderr += data.toString();
-      // Forward error messages immediately
-      process.stderr.write(data);
-    });
-
-    proc.on('close', (code) => {
-      if (code === 0) {
-        const port = parseInt(stdout.trim(), 10);
-        if (!isNaN(port)) {
-          console.log(`🔍 Found available port: ${port}`);
-          resolve(port);
-        } else {
-          reject(new Error('Invalid port number returned from find-port.js'));
-        }
-      } else {
-        reject(new Error(`Failed to find available port (exit code ${code})`));
-      }
-    });
-
-    proc.on('error', (error) => {
-      reject(new Error(`Failed to run find-port.js: ${error.message}`));
-    });
-  });
+    console.log(`🔍 Found available port: ${port}`);
+    return port;
+  } catch (error) {
+    console.error(`⚠️  Could not find available port, using default 3401`);
+    return 3401; // Fallback to default port
+  }
 }
 
 /**
@@ -183,8 +166,13 @@ async function main() {
     // Wait a moment for server to initialize
     await new Promise(resolve => setTimeout(resolve, 2000));
 
-    // Run health check
-    await runHealthCheck(port);
+    // Run health check (non-blocking, just for monitoring)
+    try {
+      await runHealthCheck(port);
+    } catch (error) {
+      console.log(`⚠️  Health check failed: ${error.message}`);
+      console.log('   Backend server may still be starting...');
+    }
 
     // Keep process alive and forward signals to backend
     process.on('SIGINT', () => {

@@ -1,0 +1,312 @@
+appId: any
+---
+# Comprehensive End-to-End Authentication Test Suite
+# Full user journey from sign-in through authenticated workflows to sign-out
+# Tests all authentication-dependent features
+
+- launchApp
+
+# ============================================
+# PHASE 1: Initial State & Authentication
+# ============================================
+
+# Verify unauthenticated state
+- assertVisible: "Sign In"
+- assertVisible: "Email address"
+- assertVisible: "Password"
+- assertNotVisible: "Dashboard"
+
+# Sign in with demo user
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Verify successful authentication
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+- assertVisible: "free"
+- assertVisible: "Welcome back!"
+
+# ============================================
+# PHASE 2: Dashboard Data Loading
+# ============================================
+
+# Verify all API calls succeeded (200 responses)
+- assertVisible: "Posts Created"
+- assertVisible: "0"
+- assertVisible: "Engagement Rate"
+- assertVisible: "0%"
+- assertVisible: "Followers"
+- assertVisible: "0"
+- assertVisible: "AI Generations Used"
+- assertVisible: "0/5"
+
+# Verify no API errors
+- assertNotVisible: "Failed to fetch"
+- assertNotVisible: "Try Again"
+- assertNotVisible: "Error loading"
+
+# Verify usage stats loaded
+- scroll
+- assertVisible: "Usage Overview"
+- assertVisible: "Free Plan"
+- assertVisible: "AI Generations"
+- assertVisible: "0"
+- assertVisible: " of "
+- assertVisible: "5"
+
+# Verify recent projects loaded
+- assertVisible: "Recent Projects"
+- assertNotVisible: "Failed to fetch projects"
+
+# ============================================
+# PHASE 3: Quick Actions Navigation
+# ============================================
+
+# Test "Create with AI" action
+- assertVisible: "Quick Actions"
+- assertVisible: "Create with AI"
+- tapOn: "Create with AI"
+- waitForAnimationToEnd
+# Should navigate to editor (skip if not implemented)
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test "Browse Templates" action
+- tapOn: "Browse Templates"
+- waitForAnimationToEnd
+- assertVisible: "Templates"
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test "Connect Instagram" action
+- tapOn: "Connect Instagram"
+- waitForAnimationToEnd
+# Should show Instagram connection page
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# ============================================
+# PHASE 4: Protected Route Navigation
+# ============================================
+
+# Navigate to Projects page
+- tapOn: "Projects"
+- waitForAnimationToEnd
+- assertVisible: "Projects"
+- assertNotVisible: "Sign In"
+- assertNotVisible: "Failed to fetch projects"
+
+# Navigate to Templates page
+- tapOn: "Templates"
+- waitForAnimationToEnd
+- assertVisible: "Templates"
+- assertNotVisible: "Sign In"
+
+# Navigate to Analytics page
+- tapOn: "Analytics"
+- waitForAnimationToEnd
+# Free tier may show upgrade prompt or limited analytics
+- assertNotVisible: "Sign In"
+
+# Navigate to Settings page
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- assertVisible: "Settings"
+- assertNotVisible: "Sign In"
+
+# Return to Dashboard
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+
+# ============================================
+# PHASE 5: Session Persistence Tests
+# ============================================
+
+# Test page reload maintains session
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+- assertNotVisible: "Sign In"
+
+# Test direct navigation maintains session
+- openLink: "http://localhost:3060/projects"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+
+- openLink: "http://localhost:3060/templates"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+
+- openLink: "http://localhost:3060/settings"
+- waitForAnimationToEnd
+- assertNotVisible: "Sign In"
+
+# Return to dashboard
+- openLink: "http://localhost:3060/dashboard"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# ============================================
+# PHASE 6: User Profile & Settings
+# ============================================
+
+# Open settings
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- assertVisible: "Settings"
+
+# Verify user info displayed
+- assertVisible: "demo@bloomly.io"
+- assertVisible: "Free"
+
+# Scroll to account section
+- scroll
+
+# Verify account management options
+- assertVisible: "Account"
+- assertVisible: "Profile"
+
+# ============================================
+# PHASE 7: Create & Manage Project (Full CRUD)
+# ============================================
+
+# Navigate to projects
+- tapOn: "Projects"
+- waitForAnimationToEnd
+- assertVisible: "Projects"
+
+# Create new project
+- tapOn: "Create Post"
+- waitForAnimationToEnd
+# Editor should load (skip detailed editor tests)
+
+# Return to projects
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Projects"
+
+# Verify no database errors during project operations
+- assertNotVisible: "column projects.userId does not exist"
+- assertNotVisible: "column projects.updatedAt does not exist"
+- assertNotVisible: "Failed to"
+
+# ============================================
+# PHASE 8: Template Usage
+# ============================================
+
+# Navigate to templates
+- tapOn: "Templates"
+- waitForAnimationToEnd
+- assertVisible: "Templates"
+
+# Verify templates loaded
+- assertVisible: "Popular Templates"
+- assertNotVisible: "Failed to load templates"
+
+# View template details
+- scroll
+# Click on first template (if any)
+# Should show template preview
+
+# ============================================
+# PHASE 9: Analytics Access (Tier-Based)
+# ============================================
+
+# Navigate to analytics
+- tapOn: "Analytics"
+- waitForAnimationToEnd
+
+# Free tier should see upgrade prompt
+# (Or limited analytics if implemented)
+- assertNotVisible: "Failed to load"
+
+# Return to dashboard
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+
+# ============================================
+# PHASE 10: Sign Out Flow
+# ============================================
+
+# Navigate to settings
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+
+# Sign out
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+# Verify redirected to sign-in
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+- assertNotVisible: "Demo User"
+
+# ============================================
+# PHASE 11: Post-Sign-Out Verification
+# ============================================
+
+# Verify protected routes redirect after sign-out
+- openLink: "http://localhost:3060/dashboard"
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+
+- openLink: "http://localhost:3060/projects"
+- assertVisible: "Sign In"
+
+- openLink: "http://localhost:3060/editor"
+- assertVisible: "Sign In"
+
+- openLink: "http://localhost:3060/settings"
+- assertVisible: "Sign In"
+
+# ============================================
+# PHASE 12: Re-Authentication
+# ============================================
+
+# Sign in again
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+
+# Verify authentication successful
+- assertVisible: "Dashboard"
+- assertVisible: "Demo User"
+- assertVisible: "Welcome back!"
+
+# Verify all dashboard data loaded correctly
+- assertVisible: "Posts Created"
+- assertVisible: "Engagement Rate"
+- assertVisible: "Recent Projects"
+- assertNotVisible: "Failed to fetch projects"
+
+# ============================================
+# PHASE 13: Final Cleanup
+# ============================================
+
+# Sign out to leave clean state
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- scroll
+- tapOn: "Sign out"
+- waitForAnimationToEnd
+
+# Verify final state
+- assertVisible: "Sign In"
+- assertNotVisible: "Dashboard"
+- assertNotVisible: "Demo User"
+
+# Test complete - all authentication flows verified

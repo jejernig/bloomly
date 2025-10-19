@@ -1,0 +1,38 @@
+appId: any
+---
+# Templates Page - Navigation Map Tests
+# Tests all entry/exit points and routing
+
+- openLink: "http://localhost:3060/auth/signin"
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- assertVisible: "Dashboard"
+
+# Entry Point 1: From Dashboard
+- tapOn: "Templates"
+- assertVisible: "Templates"
+
+# Entry Point 2: From Sidebar
+- openLink: "http://localhost:3060/projects"
+- tapOn: "Templates"
+- assertVisible: "Templates"
+
+# Entry Point 3: Direct URL
+- openLink: "http://localhost:3060/templates"
+- assertVisible: "Templates"
+
+# Exit Point 1: To Editor (Use Template)
+- tapOn: "Use Template"
+# Should navigate to editor
+
+# Exit Point 2: To Dashboard
+- openLink: "http://localhost:3060/templates"
+- tapOn: "Dashboard"
+- assertVisible: "Dashboard"
+
+# Exit Point 3: To Projects
+- tapOn: "Projects"
+- assertVisible: "Projects"

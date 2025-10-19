@@ -1,50 +1,96 @@
-import React from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { SUBSCRIPTION_LIMITS } from '@/types'
 import { Progress } from '@/components/ui/Progress'
 import { Button } from '@/components/ui/Button'
 import Link from 'next/link'
-import { Crown, Zap, Image, Instagram } from 'lucide-react'
+import { Crown, Zap, Image, Instagram, AlertCircle, RefreshCcw } from 'lucide-react'
+import { apiRequest, showErrorToast } from '@/lib/api'
+import { Skeleton } from '@/components/ui/Skeleton'
 
-// Mock usage data - in real app this would come from the API
-const mockUsage = {
-  aiGenerationsUsed: 18,
-  projectsCreated: 5,
-  postsPublished: 12,
-  monthYear: '2024-09',
+interface UsageStatsData {
+  aiGenerationsUsed: number
+  projectsCreated: number
+  instagramAccountsConnected: number
+  monthYear: string
+  limits: {
+    aiGenerations: number
+    projects: number
+    instagramAccounts: number
+  }
 }
 
 export function UsageStats() {
   const { user } = useAuthStore()
   const tier = (user?.subscriptionTier as keyof typeof SUBSCRIPTION_LIMITS) || 'free'
-  const limits = SUBSCRIPTION_LIMITS[tier]
+  const [usageData, setUsageData] = useState<UsageStatsData | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const usageItems = [
+  const loadUsageStats = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
+
+      const response = await apiRequest<UsageStatsData>('/usage-stats')
+
+      if (response.success && response.data) {
+        setUsageData(response.data)
+      } else {
+        throw new Error(response.error || 'Failed to load usage statistics')
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load usage statistics'
+      setError(errorMessage)
+      showErrorToast(err)
+
+      // Fallback to zero usage if API fails
+      setUsageData({
+        aiGenerationsUsed: 0,
+        projectsCreated: 0,
+        instagramAccountsConnected: 0,
+        monthYear: new Date().toISOString().substring(0, 7),
+        limits: {
+          aiGenerations: SUBSCRIPTION_LIMITS[tier].aiGenerationsPerMonth,
+          projects: SUBSCRIPTION_LIMITS[tier].projectsLimit,
+          instagramAccounts: SUBSCRIPTION_LIMITS[tier].instagramAccountsLimit,
+        },
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }, [tier])
+
+  useEffect(() => {
+    loadUsageStats()
+  }, [loadUsageStats])
+
+  const usageItems = usageData ? [
     {
       name: 'AI Generations',
-      used: mockUsage.aiGenerationsUsed,
-      limit: limits.aiGenerationsPerMonth,
+      used: usageData.aiGenerationsUsed,
+      limit: usageData.limits.aiGenerations,
       icon: Zap,
       color: 'text-purple-600',
       bgColor: 'bg-purple-100',
     },
     {
       name: 'Projects',
-      used: mockUsage.projectsCreated,
-      limit: limits.projectsLimit,
+      used: usageData.projectsCreated,
+      limit: usageData.limits.projects,
       icon: Image,
       color: 'text-blue-600',
       bgColor: 'bg-blue-100',
     },
     {
       name: 'Instagram Accounts',
-      used: 1, // Current number of connected accounts
-      limit: limits.instagramAccountsLimit,
+      used: usageData.instagramAccountsConnected,
+      limit: usageData.limits.instagramAccounts,
       icon: Instagram,
       color: 'text-pink-600',
       bgColor: 'bg-pink-100',
     },
-  ]
+  ] : []
 
   const isNearLimit = (used: number, limit: number) => {
     return limit !== -1 && used / limit >= 0.8
@@ -54,13 +100,59 @@ export function UsageStats() {
     return limit === -1 ? 'Unlimited' : limit.toLocaleString()
   }
 
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">Usage Overview</h2>
+            <Skeleton className="h-4 w-32 mt-1" />
+          </div>
+        </div>
+        <div className="grid gap-4">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-20 w-full" variant="rounded" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  if (error && !usageData) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">Usage Overview</h2>
+            <p className="text-sm text-red-600">Failed to load usage statistics</p>
+          </div>
+        </div>
+        <div className="text-center py-8 bg-white rounded-lg border border-gray-200">
+          <div className="text-red-400 mb-4">
+            <AlertCircle className="h-12 w-12 mx-auto" />
+          </div>
+          <p className="text-gray-500 mb-4">{error}</p>
+          <Button
+            onClick={loadUsageStats}
+            variant="outline"
+            size="sm"
+            className="flex items-center gap-2 mx-auto"
+          >
+            <RefreshCcw className="h-4 w-4" />
+            Try Again
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold text-gray-900">Usage Overview</h2>
           <p className="text-sm text-gray-600">
-            {mockUsage.monthYear} • {tier === 'free' ? 'Free Plan' : `${tier.charAt(0).toUpperCase()}${tier.slice(1)} Plan`}
+            {usageData?.monthYear} • {tier === 'free' ? 'Free Plan' : `${tier.charAt(0).toUpperCase()}${tier.slice(1)} Plan`}
           </p>
         </div>
         {tier === 'free' && (

@@ -4,6 +4,7 @@ import { FeaturesSection } from '@/components/landing/FeaturesSection'
 import { TemplatesShowcase } from '@/components/landing/TemplatesShowcase'
 import { PricingSection } from '@/components/landing/PricingSection'
 import { TestimonialsSection } from '@/components/landing/TestimonialsSection'
+import { FAQSection } from '@/components/landing/FAQSection'
 import { CTASection } from '@/components/landing/CTASection'
 import { Footer } from '@/components/landing/Footer'
 
@@ -33,6 +34,9 @@ export default function HomePage() {
       
       {/* Pricing Section */}
       <PricingSection />
+      
+      {/* FAQ Section */}
+      <FAQSection />
       
       {/* Final CTA */}
       <CTASection />

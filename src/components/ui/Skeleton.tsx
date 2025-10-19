@@ -129,16 +129,16 @@ export function CardSkeleton({ className, ...props }: { className?: string } & O
 
 export function ProjectCardSkeleton({ className }: { className?: string }) {
   return (
-    <div className={clsx('border border-gray-200 rounded-lg overflow-hidden', className)}>
-      <Skeleton height="12rem" className="w-full" />
+    <div className={clsx('border border-gray-200 rounded-lg overflow-hidden', className)} data-testid="project-card-skeleton">
+      <Skeleton height="12rem" className="w-full" data-testid="skeleton-thumbnail" />
       <div className="p-4 space-y-3">
-        <Skeleton variant="text" height="1.25rem" className="w-3/4" />
+        <Skeleton variant="text" height="1.25rem" className="w-3/4" data-testid="skeleton-title" />
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <AvatarSkeleton size={24} />
-            <TextSkeleton className="w-20" />
+            <AvatarSkeleton size={24} data-testid="skeleton-avatar" />
+            <TextSkeleton className="w-20" data-testid="skeleton-text" />
           </div>
-          <Skeleton variant="rounded" height="1.5rem" className="w-16" />
+          <Skeleton variant="rounded" height="1.5rem" className="w-16" data-testid="skeleton-badge" />
         </div>
       </div>
     </div>

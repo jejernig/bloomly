@@ -1,0 +1,173 @@
+appId: any
+---
+# API Database Column Fixes Tests
+# Tests user_id and updated_at column naming corrections
+# Verifies /api/projects, /api/dashboard-stats, /api/usage-stats return 200
+
+- launchApp
+
+# ============================================
+# Setup: Authenticate User
+# ============================================
+- assertVisible: "Sign In"
+- tapOn: "Email address"
+- inputText: "demo@bloomly.io"
+- tapOn: "Password"
+- inputText: "Demo2025!"
+- tapOn: "Sign in"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# ============================================
+# Test 1: Dashboard Stats API Returns 200
+# ============================================
+- assertVisible: "Posts Created"
+- assertVisible: "0"
+- assertVisible: "Engagement Rate"
+- assertVisible: "0%"
+- assertVisible: "Followers"
+- assertVisible: "0"
+- assertVisible: "AI Generations Used"
+- assertVisible: "0/5"
+
+# If these stats are visible, /api/dashboard-stats returned 200
+# (No error messages like "Failed to load stats")
+
+# ============================================
+# Test 2: Usage Stats API Returns 200
+# ============================================
+- scroll
+- assertVisible: "Usage Overview"
+- assertVisible: "Free Plan"
+- assertVisible: "AI Generations"
+- assertVisible: "0"
+- assertVisible: " of "
+- assertVisible: "5"
+
+# If usage data is visible, /api/usage-stats returned 200
+
+# ============================================
+# Test 3: Projects API Returns 200 (user_id fix)
+# ============================================
+- assertVisible: "Recent Projects"
+- assertNotVisible: "Failed to fetch projects"
+- assertNotVisible: "Try Again"
+- assertNotVisible: "column projects.userId does not exist"
+
+# If no error message, /api/projects returned 200 with correct user_id
+
+# ============================================
+# Test 4: Projects Ordered by updated_at (DESC)
+# ============================================
+# New projects should appear first
+# Empty state is acceptable for demo user with no projects
+
+# Verify "View all" button exists (only shown if API succeeds)
+- assertVisible: "View all"
+
+# ============================================
+# Test 5: Navigate to Projects Page
+# ============================================
+- tapOn: "Projects"
+- waitForAnimationToEnd
+- assertVisible: "Projects"
+- assertNotVisible: "Failed to fetch projects"
+- assertNotVisible: "column projects.userId does not exist"
+- assertNotVisible: "column projects.updatedAt does not exist"
+
+# ============================================
+# Test 6: Create New Project (Tests Insert with user_id)
+# ============================================
+- tapOn: "Create Post"
+- waitForAnimationToEnd
+- assertVisible: "Editor"
+
+# Wait for canvas to initialize
+- waitForAnimationToEnd
+
+# Add some text to make it a valid project
+- tapOn: "Add Text"
+- waitForAnimationToEnd
+
+# Save project (should use correct user_id in INSERT)
+- tapOn: "Save"
+- waitForAnimationToEnd
+
+# Should show success message
+- assertNotVisible: "Failed to create project"
+- assertNotVisible: "column projects.userId does not exist"
+
+# ============================================
+# Test 7: Navigate Back and Verify Project in List
+# ============================================
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Projects"
+
+# Should see the newly created project
+# (At least "1 project" or project card visible)
+
+# ============================================
+# Test 8: Edit Project (Tests UPDATE with user_id)
+# ============================================
+- tapOn: "Edit"
+- waitForAnimationToEnd
+- assertVisible: "Editor"
+
+# Make a change
+- tapOn: "Add Text"
+- waitForAnimationToEnd
+
+# Save changes (should use correct user_id in UPDATE)
+- tapOn: "Save"
+- waitForAnimationToEnd
+
+# Should show success message
+- assertNotVisible: "Failed to update project"
+- assertNotVisible: "column projects.userId does not exist"
+
+# ============================================
+# Test 9: Delete Project (Tests DELETE with user_id)
+# ============================================
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Projects"
+
+# Open project menu
+- tapOn: "More options"
+- waitForAnimationToEnd
+
+# Delete project
+- tapOn: "Delete"
+- waitForAnimationToEnd
+
+# Confirm deletion
+- tapOn: "Confirm"
+- waitForAnimationToEnd
+
+# Should show success message
+- assertNotVisible: "Failed to delete project"
+- assertNotVisible: "column projects.userId does not exist"
+
+# ============================================
+# Test 10: Dashboard Refresh After Changes
+# ============================================
+- tapOn: "Dashboard"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Recent Projects"
+- assertNotVisible: "Failed to fetch projects"
+
+# All API calls should succeed with correct column names
+
+# ============================================
+# Test 11: Network Error Handling
+# ============================================
+# (Requires network interruption - manual test)
+# Should show "Try Again" button if API fails
+
+# ============================================
+# Test 12: Rate Limiting Handling
+# ============================================
+# (Requires high request volume - manual test)
+# Should handle 429 responses gracefully

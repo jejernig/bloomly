@@ -12,9 +12,10 @@ import { clsx } from 'clsx'
 
 interface EditorLayoutProps {
   className?: string
+  projectId?: string | null
 }
 
-export function EditorLayout({ className }: EditorLayoutProps) {
+export function EditorLayout({ className, projectId }: EditorLayoutProps) {
   const [isMobile, setIsMobile] = useState(false)
   
   // Panel states
@@ -141,7 +142,8 @@ export function EditorLayout({ className }: EditorLayoutProps) {
     <div className={clsx('h-full bg-gray-50 flex flex-col', className)}>
       {/* Toolbar */}
       <EditorToolbar 
-        onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+        onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+        projectId={projectId}
       />
 
       <div className="flex-1 flex overflow-hidden">

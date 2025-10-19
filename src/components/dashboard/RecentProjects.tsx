@@ -9,7 +9,7 @@ import { Project } from '@/types'
 interface ProjectWithStatus extends Project {
   status?: 'published' | 'draft' | 'scheduled'
 }
-import { MoreHorizontal, Calendar, Edit3, AlertCircle, RefreshCcw } from 'lucide-react'
+import { MoreHorizontal, Calendar, Edit3, AlertCircle, RefreshCcw, Image } from 'lucide-react'
 
 interface RecentProjectsProps {
   className?: string
@@ -165,7 +165,7 @@ export function RecentProjects({ className, limit = 3 }: RecentProjectsProps) {
               <div key={project.id} className="flex items-center justify-between p-3 rounded-lg border border-gray-100 hover:border-gray-200 transition-colors">
                 <div className="flex items-center space-x-3">
                   <div className="h-12 w-12 bg-gradient-to-br from-primary-100 to-secondary-100 rounded-lg flex items-center justify-center">
-                    <span className="text-xl">📸</span>
+                    <Image className="h-6 w-6 text-primary-600" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">

@@ -1,0 +1,126 @@
+appId: any
+---
+# Dashboard Quick Actions Navigation Tests
+# Tests all 4 Quick Action cards and their navigation flows
+
+- launchApp
+
+# Setup: Sign in with Free Tier User
+- assertVisible: "Sign In"
+- tapOn: "Email"
+- inputText: "free@bloomly.io"
+- tapOn: "Password"
+- inputText: "TestPassword123!"
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 1: Quick Actions Section Visible
+- assertVisible: "Quick Actions"
+- assertVisible: "Create with AI"
+- assertVisible: "Browse Templates"
+- assertVisible: "Connect Instagram"
+- assertVisible: "View Analytics"
+
+# Test 2: Create with AI - Navigate to Editor with AI Mode
+- tapOn: "Create with AI"
+- waitForAnimationToEnd
+- assertVisible: "Editor"
+# Should have AI panel open
+- assertVisible: "AI"
+
+# Return to dashboard
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 3: Browse Templates - Navigate to Templates Page
+- tapOn: "Browse Templates"
+- waitForAnimationToEnd
+- assertVisible: "Templates"
+- assertVisible: "Fashion"
+# Should see template categories
+- assertVisible: "Post"
+- assertVisible: "Story"
+
+# Return to dashboard
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 4: Connect Instagram - Navigate to Instagram Connect
+- tapOn: "Connect Instagram"
+- waitForAnimationToEnd
+# Should see Instagram connection page
+- assertVisible: "Connect Instagram"
+- assertVisible: "Business Account"
+
+# Return to dashboard
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 5: View Analytics - Free Tier Should Show Upgrade
+- tapOn: "View Analytics"
+- waitForAnimationToEnd
+# Free tier should be redirected to upgrade page
+- assertVisible: "Upgrade"
+- assertVisible: "Professional"
+
+# Return to dashboard
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 6: Sign Out and Sign In with Professional Tier
+- tapOn: "Settings"
+- scroll
+- tapOn: "Sign Out"
+- waitForAnimationToEnd
+- tapOn: "Email"
+- inputText: "pro@bloomly.io"
+- tapOn: "Password"
+- inputText: "TestPassword123!"
+- tapOn: "Sign In"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 7: View Analytics - Professional Tier Should Access
+- tapOn: "View Analytics"
+- waitForAnimationToEnd
+# Professional tier should access analytics
+- assertVisible: "Analytics"
+- assertVisible: "Engagement"
+
+# Return to dashboard
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+
+# Test 8: Quick Action Card Hover States (Desktop)
+- assertVisible: "Create with AI"
+- assertVisible: "Generate stunning posts"
+- assertVisible: "Browse Templates"
+- assertVisible: "Choose from 50+"
+- assertVisible: "Connect Instagram"
+- assertVisible: "Publish directly"
+- assertVisible: "View Analytics"
+- assertVisible: "Track performance"
+
+# Test 9: Quick Action Icons Present
+- assertVisible: "✨"  # AI icon
+- assertVisible: "📋"  # Templates icon
+- assertVisible: "📸"  # Instagram icon
+- assertVisible: "📊"  # Analytics icon
+
+# Test 10: Rapid Navigation Test
+- tapOn: "Create with AI"
+- waitForAnimationToEnd
+- tapOn: "Back"
+- waitForAnimationToEnd
+- tapOn: "Browse Templates"
+- waitForAnimationToEnd
+- tapOn: "Back"
+- waitForAnimationToEnd
+- assertVisible: "Dashboard"
+- assertVisible: "Quick Actions"

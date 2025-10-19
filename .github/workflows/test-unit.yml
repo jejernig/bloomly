@@ -1,0 +1,110 @@
+name: Unit Tests
+
+on:
+  push:
+    branches: [ main, develop, '**' ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  NODE_VERSION: '20'
+
+jobs:
+  unit-tests:
+    name: Jest Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript type checking
+        run: npm run type-check
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Jest unit tests with coverage
+        run: npm run test:coverage
+
+      - name: Upload test coverage
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-coverage
+          path: coverage/
+          retention-days: 14
+
+      - name: Report test results to API
+        if: always()
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'http://localhost:3060/api' }}
+        run: |
+          # Parse Jest results and report to test-runs API
+          if [ -f coverage/coverage-summary.json ]; then
+            PASSED_TESTS=$(jq '.total.lines.total' coverage/coverage-summary.json)
+            COVERAGE=$(jq '.total.lines.pct' coverage/coverage-summary.json)
+
+            curl -X POST "$API_BASE_URL/test-runs" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Content-Type: application/json" \
+              -d "{
+                \"run_id\": \"$GITHUB_RUN_ID-unit\",
+                \"branch\": \"$GITHUB_REF_NAME\",
+                \"commit_sha\": \"$GITHUB_SHA\",
+                \"environment\": \"development\",
+                \"test_type\": \"unit\",
+                \"triggered_by\": \"$GITHUB_ACTOR\",
+                \"metadata\": {
+                  \"workflow\": \"unit-tests\",
+                  \"coverage\": $COVERAGE
+                }
+              }"
+          fi
+
+      - name: Comment PR with test results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+
+            let comment = '## 🧪 Unit Test Results\n\n';
+
+            // Read coverage summary if available
+            try {
+              const coverageSummary = JSON.parse(fs.readFileSync('coverage/coverage-summary.json', 'utf8'));
+              const coverage = coverageSummary.total;
+
+              comment += '### Coverage\n\n';
+              comment += `- **Lines**: ${coverage.lines.pct}% (${coverage.lines.covered}/${coverage.lines.total})\n`;
+              comment += `- **Branches**: ${coverage.branches.pct}% (${coverage.branches.covered}/${coverage.branches.total})\n`;
+              comment += `- **Functions**: ${coverage.functions.pct}% (${coverage.functions.covered}/${coverage.functions.total})\n`;
+              comment += `- **Statements**: ${coverage.statements.pct}% (${coverage.statements.covered}/${coverage.statements.total})\n\n`;
+
+              if (coverage.lines.pct < 90) {
+                comment += '⚠️ **Warning**: Coverage is below 90% target\n';
+              } else {
+                comment += '✅ Coverage meets 90% target\n';
+              }
+            } catch (error) {
+              comment += '⚠️ Coverage report not available\n';
+            }
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });

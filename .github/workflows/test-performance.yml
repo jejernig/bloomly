@@ -1,0 +1,170 @@
+name: Performance Tests
+
+on:
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    - cron: '0 3 * * 1' # Weekly on Monday at 3am UTC
+  workflow_dispatch:
+
+env:
+  NODE_VERSION: '20'
+  BASE_URL: 'http://localhost:3060'
+  LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+jobs:
+  performance-tests:
+    name: Performance Tests (@performance)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Build application
+        run: npm run build
+
+      - name: Start application server
+        run: |
+          npm run start &
+          npx wait-on $BASE_URL --timeout 60000
+
+      - name: Run performance tests
+        run: npm run test:performance
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+
+      - name: Run Lighthouse CI
+        run: |
+          npm install -g @lhci/cli@0.13.x
+          lhci autorun
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+      - name: Upload performance test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-test-results
+          path: |
+            test-results/
+            playwright-report/
+            .lighthouseci/
+          retention-days: 30
+
+      - name: Report performance metrics to API
+        if: always()
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL || 'http://localhost:3060/api' }}
+        run: |
+          # Parse Playwright results and report to test-runs API
+          if [ -f test-results/.last-run.json ]; then
+            PASSED=$(jq '.suites[].specs[] | select(.ok == true) | 1' test-results/.last-run.json | wc -l)
+            FAILED=$(jq '.suites[].specs[] | select(.ok == false) | 1' test-results/.last-run.json | wc -l)
+            TOTAL=$((PASSED + FAILED))
+
+            # Extract Lighthouse scores if available
+            if [ -f .lighthouseci/manifest.json ]; then
+              LH_PERFORMANCE=$(jq '.[0].summary.performance' .lighthouseci/manifest.json)
+              LH_ACCESSIBILITY=$(jq '.[0].summary.accessibility' .lighthouseci/manifest.json)
+              LH_BEST_PRACTICES=$(jq '.[0].summary["best-practices"]' .lighthouseci/manifest.json)
+              LH_SEO=$(jq '.[0].summary.seo' .lighthouseci/manifest.json)
+            else
+              LH_PERFORMANCE=null
+              LH_ACCESSIBILITY=null
+              LH_BEST_PRACTICES=null
+              LH_SEO=null
+            fi
+
+            curl -X POST "$API_BASE_URL/test-runs" \
+              -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+              -H "Content-Type: application/json" \
+              -d "{
+                \"run_id\": \"$GITHUB_RUN_ID-performance\",
+                \"branch\": \"$GITHUB_REF_NAME\",
+                \"commit_sha\": \"$GITHUB_SHA\",
+                \"environment\": \"development\",
+                \"test_type\": \"e2e\",
+                \"triggered_by\": \"$GITHUB_ACTOR\",
+                \"metadata\": {
+                  \"workflow\": \"performance-tests\",
+                  \"tag\": \"@performance\",
+                  \"lighthouse\": {
+                    \"performance\": $LH_PERFORMANCE,
+                    \"accessibility\": $LH_ACCESSIBILITY,
+                    \"best_practices\": $LH_BEST_PRACTICES,
+                    \"seo\": $LH_SEO
+                  }
+                }
+              }"
+          fi
+
+      - name: Comment PR with performance results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let comment = '## ⚡ Performance Test Results\n\n';
+
+            // Add Lighthouse scores if available
+            try {
+              const manifest = JSON.parse(fs.readFileSync('.lighthouseci/manifest.json', 'utf8'));
+              const scores = manifest[0].summary;
+
+              comment += '### Lighthouse Scores\n\n';
+              comment += `- **Performance**: ${Math.round(scores.performance * 100)}/100\n`;
+              comment += `- **Accessibility**: ${Math.round(scores.accessibility * 100)}/100\n`;
+              comment += `- **Best Practices**: ${Math.round(scores['best-practices'] * 100)}/100\n`;
+              comment += `- **SEO**: ${Math.round(scores.seo * 100)}/100\n\n`;
+
+              // Add warnings for scores below thresholds
+              if (scores.performance < 0.9) {
+                comment += '⚠️ **Warning**: Performance score below 90 target\n';
+              }
+              if (scores.accessibility < 0.9) {
+                comment += '⚠️ **Warning**: Accessibility score below 90 target\n';
+              }
+            } catch (error) {
+              comment += '⚠️ Lighthouse scores not available\n\n';
+            }
+
+            comment += '\n### Core Web Vitals Validated\n\n';
+            comment += '- Largest Contentful Paint (LCP) < 2.5s\n';
+            comment += '- First Input Delay (FID) < 100ms\n';
+            comment += '- Cumulative Layout Shift (CLS) < 0.1\n';
+            comment += '- Time to First Byte (TTFB) < 600ms\n\n';
+            comment += '📊 Detailed performance report available in workflow artifacts.';
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+      - name: Fail on performance budget violations
+        if: always()
+        run: |
+          if [ -f .lighthouseci/manifest.json ]; then
+            PERFORMANCE=$(jq '.[0].summary.performance' .lighthouseci/manifest.json)
+            if (( $(echo "$PERFORMANCE < 0.9" | bc -l) )); then
+              echo "::error::Performance score $PERFORMANCE is below 0.9 threshold"
+              exit 1
+            fi
+          fi

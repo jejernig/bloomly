@@ -1,9 +1,10 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { useCanvasStore } from '@/stores/useCanvasStore'
+import { projectsAPIWithRetry } from '@/lib/api'
 import { 
   ArrowLeft, 
   Save, 
@@ -14,17 +15,24 @@ import {
   ZoomIn, 
   ZoomOut, 
   Menu,
-  Instagram
+  Instagram,
+  Loader2
 } from 'lucide-react'
 import { toast } from 'react-hot-toast'
 
 interface EditorToolbarProps {
+  onMenuClick?: () => void
   isMobile?: boolean
-  onToggleSidebar?: () => void
+  projectId?: string | null
 }
 
-export function EditorToolbar({ isMobile = false, onToggleSidebar }: EditorToolbarProps) {
+export function EditorToolbar({ 
+  onMenuClick, 
+  isMobile = false,
+  projectId 
+}: EditorToolbarProps) {
   const router = useRouter()
+  const [isSaving, setIsSaving] = useState(false)
   const { 
     canvas, 
     zoom, 
@@ -41,11 +49,28 @@ export function EditorToolbar({ isMobile = false, onToggleSidebar }: EditorToolb
   const canRedo = historyStep < history.length - 1
 
   const handleSave = async () => {
+    if (!projectId) {
+      toast.error('No project ID available')
+      return
+    }
+
     try {
-      // In a real app, this would save to the database
+      setIsSaving(true)
+      
+      // Get current canvas state
+      const canvasState = useCanvasStore.getState().canvasState
+      
+      // Save to database using retry API
+      await projectsAPIWithRetry.update(projectId, {
+        canvasData: canvasState
+      })
+      
       toast.success('Project saved!')
-    } catch (error) {
-      toast.error('Failed to save project')
+    } catch (error: any) {
+      console.error('Save error:', error)
+      toast.error(error.message || 'Failed to save project')
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -100,11 +125,11 @@ export function EditorToolbar({ isMobile = false, onToggleSidebar }: EditorToolb
               <ArrowLeft className="h-4 w-4" />
             </Button>
             
-            {onToggleSidebar && (
+            {onMenuClick && (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={onToggleSidebar}
+                onClick={onMenuClick}
               >
                 <Menu className="h-4 w-4" />
               </Button>
@@ -138,8 +163,13 @@ export function EditorToolbar({ isMobile = false, onToggleSidebar }: EditorToolb
               variant="ghost"
               size="sm"
               onClick={handleSave}
+              disabled={isSaving || !projectId}
             >
-              <Save className="h-4 w-4" />
+              {isSaving ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
             </Button>
             
             <Button
@@ -227,9 +257,19 @@ export function EditorToolbar({ isMobile = false, onToggleSidebar }: EditorToolb
             variant="ghost"
             size="sm"
             onClick={handleSave}
+            disabled={isSaving || !projectId}
           >
-            <Save className="mr-2 h-4 w-4" />
-            Save
+            {isSaving ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <Save className="mr-2 h-4 w-4" />
+                Save
+              </>
+            )}
           </Button>
           
           <Button

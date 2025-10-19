@@ -6,7 +6,8 @@ export interface User {
   id: string
   email: string
   fullName?: string
-  subscriptionTier?: 'free' | 'pro' | 'enterprise'
+  avatarUrl?: string
+  subscriptionTier: 'free' | 'professional' | 'enterprise'
 }
 
 interface AuthStore {
@@ -20,6 +21,7 @@ interface AuthStore {
   signOut: () => Promise<void>
   forgotPassword: (email: string) => Promise<{ success: boolean; error?: string }>
   resetPassword: (token: string, password: string) => Promise<{ success: boolean; error?: string }>
+  updateProfile: (updates: { fullName?: string; avatarUrl?: string }) => Promise<{ success: boolean; error?: string }>
   initialize: () => Promise<void>
   clearError: () => void
 }
@@ -33,36 +35,63 @@ export const useAuthStore = create<AuthStore>()(
       error: null,
 
       initialize: async () => {
-        if (get().isInitialized) return
-        
+        if (get().isInitialized) {
+          return
+        }
+
         set({ isLoading: true })
-        
+
         try {
-          const { data: { user } } = await supabase.auth.getUser()
-          
-          if (user) {
-            set({ 
+          const { data: { user: authUser } } = await supabase.auth.getUser()
+
+          if (authUser) {
+            // Fetch user profile from database to get subscription tier
+            const { data: profile, error: profileError } = await supabase
+              .from('users')
+              .select('id, email, full_name, avatar_url, subscription_tier')
+              .eq('id', authUser.id)
+              .single() as { data: { id: string; email: string; full_name: string | null; avatar_url: string | null; subscription_tier: string } | null; error: any }
+
+            if (profileError || !profile) {
+              console.error('Failed to fetch user profile:', profileError)
+              // Fall back to auth user data with default tier
+              set({
+                user: {
+                  id: authUser.id,
+                  email: authUser.email!,
+                  fullName: authUser.user_metadata?.full_name,
+                  avatarUrl: authUser.user_metadata?.avatar_url,
+                  subscriptionTier: 'free'
+                },
+                isLoading: false,
+                isInitialized: true
+              })
+              return
+            }
+
+            set({
               user: {
-                id: user.id,
-                email: user.email!,
-                fullName: user.user_metadata?.full_name,
-                subscriptionTier: 'free'
+                id: profile.id,
+                email: profile.email,
+                fullName: profile.full_name || undefined,
+                avatarUrl: profile.avatar_url || undefined,
+                subscriptionTier: (profile.subscription_tier as 'free' | 'professional' | 'enterprise') || 'free'
               },
               isLoading: false,
               isInitialized: true
             })
           } else {
-            set({ 
-              user: null, 
+            set({
+              user: null,
               isLoading: false,
               isInitialized: true
             })
           }
         } catch (error) {
           console.error('Auth initialization error:', error)
-          set({ 
-            user: null, 
-            isLoading: false, 
+          set({
+            user: null,
+            isLoading: false,
             isInitialized: true,
             error: 'Failed to initialize authentication'
           })
@@ -71,7 +100,7 @@ export const useAuthStore = create<AuthStore>()(
 
       signIn: async (email: string, password: string) => {
         set({ isLoading: true, error: null })
-        
+
         try {
           const { data, error } = await supabase.auth.signInWithPassword({
             email,
@@ -84,14 +113,38 @@ export const useAuthStore = create<AuthStore>()(
           }
 
           if (data.user) {
-            set({ 
+            // Fetch user profile from database to get subscription tier
+            const { data: profile, error: profileError } = await supabase
+              .from('users')
+              .select('id, email, full_name, avatar_url, subscription_tier')
+              .eq('id', data.user.id)
+              .single() as { data: { id: string; email: string; full_name: string | null; avatar_url: string | null; subscription_tier: string } | null; error: any }
+
+            if (profileError || !profile) {
+              console.error('Failed to fetch user profile:', profileError)
+              // Fall back to auth user data with default tier
+              set({
+                user: {
+                  id: data.user.id,
+                  email: data.user.email!,
+                  fullName: data.user.user_metadata?.full_name,
+                  avatarUrl: data.user.user_metadata?.avatar_url,
+                  subscriptionTier: 'free'
+                },
+                isLoading: false
+              })
+              return { success: true }
+            }
+
+            set({
               user: {
-                id: data.user.id,
-                email: data.user.email!,
-                fullName: data.user.user_metadata?.full_name,
-                subscriptionTier: 'free'
+                id: profile.id,
+                email: profile.email,
+                fullName: profile.full_name || undefined,
+                avatarUrl: profile.avatar_url || undefined,
+                subscriptionTier: (profile.subscription_tier as 'free' | 'professional' | 'enterprise') || 'free'
               },
-              isLoading: false 
+              isLoading: false
             })
             return { success: true }
           }
@@ -245,31 +298,104 @@ export const useAuthStore = create<AuthStore>()(
 
       resetPassword: async (token: string, password: string) => {
         set({ isLoading: true, error: null })
-        
+
         try {
           const { data, error } = await supabase.auth.updateUser({
             password
           })
-          
+
           if (error) {
             set({ error: error.message, isLoading: false })
             return { success: false, error: error.message }
           }
-          
+
           if (data.user) {
-            set({ 
+            // Fetch user profile from database to get subscription tier
+            const { data: profile, error: profileError } = await supabase
+              .from('users')
+              .select('id, email, full_name, avatar_url, subscription_tier')
+              .eq('id', data.user.id)
+              .single() as { data: { id: string; email: string; full_name: string | null; avatar_url: string | null; subscription_tier: string } | null; error: any }
+
+            if (profileError || !profile) {
+              console.error('Failed to fetch user profile:', profileError)
+              set({
+                user: {
+                  id: data.user.id,
+                  email: data.user.email!,
+                  fullName: data.user.user_metadata?.full_name,
+                  avatarUrl: data.user.user_metadata?.avatar_url,
+                  subscriptionTier: 'free'
+                },
+                isLoading: false
+              })
+              return { success: true }
+            }
+
+            set({
               user: {
-                id: data.user.id,
-                email: data.user.email!,
-                fullName: data.user.user_metadata?.full_name,
-                subscriptionTier: 'free'
+                id: profile.id,
+                email: profile.email,
+                fullName: profile.full_name || undefined,
+                avatarUrl: profile.avatar_url || undefined,
+                subscriptionTier: (profile.subscription_tier as 'free' | 'professional' | 'enterprise') || 'free'
               },
-              isLoading: false 
+              isLoading: false
             })
             return { success: true }
           }
-          
+
           return { success: false, error: 'Password reset failed' }
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'An error occurred'
+          set({ error: errorMessage, isLoading: false })
+          return { success: false, error: errorMessage }
+        }
+      },
+
+      updateProfile: async (updates: { fullName?: string; avatarUrl?: string }) => {
+        const currentUser = get().user
+        if (!currentUser) {
+          return { success: false, error: 'Not authenticated' }
+        }
+
+        set({ isLoading: true, error: null })
+
+        try {
+          const response = await fetch('/api/user/profile', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              fullName: updates.fullName,
+              avatarUrl: updates.avatarUrl
+            }),
+          })
+
+          const result = await response.json()
+
+          if (!response.ok) {
+            set({ error: result.error || 'Failed to update profile', isLoading: false })
+            return { success: false, error: result.error || 'Failed to update profile' }
+          }
+
+          if (result.success && result.data) {
+            // Update user state with new profile data
+            set({
+              user: {
+                id: result.data.id,
+                email: result.data.email,
+                fullName: result.data.fullName,
+                avatarUrl: result.data.avatarUrl,
+                subscriptionTier: result.data.subscriptionTier
+              },
+              isLoading: false
+            })
+            return { success: true }
+          }
+
+          return { success: false, error: 'Invalid response from server' }
         } catch (error) {
           const errorMessage = error instanceof Error ? error.message : 'An error occurred'
           set({ error: errorMessage, isLoading: false })
